@@ -1,0 +1,135 @@
+/* Data center panel (CampusPanel.jsx): the optional custom size and the real-proposal picker.
+   Scoped under .campus-panel; colors come from the tokens at the top of index.css. */
+
+.campus-panel .campus-custom {
+  display: grid;
+  gap: var(--space-2);
+}
+
+/* the number box and its Set button share one line; the button lines up with the box, not the label */
+.campus-panel .campus-custom__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--space-2);
+}
+
+.campus-panel .campus-custom__row .btn {
+  padding-block: var(--space-2);
+}
+
+.campus-panel .campus-custom input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+.campus-panel .campus-custom__err {
+  color: var(--danger);
+  font-size: 0.8125rem;
+}
+
+.campus-panel .campus-custom__quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.campus-panel .campus-custom__quick .btn {
+  padding: 0.2rem 0.65rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+/* the chosen proposal: where, how big, its status, and the source */
+.campus-panel .real__status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-2);
+}
+
+.campus-panel .real__status .real__src {
+  padding: 0;
+}
+
+.campus-panel .real select {
+  text-overflow: ellipsis;
+}
+
+/* points added with Ctrl+click */
+.extra-points__hint {
+  margin: 0;
+  font-size: 0.8rem;
+}
+.extra-points__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-1);
+  font-size: 0.85rem;
+}
+.extra-points__list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+.extra-points__x {
+  color: var(--accent);
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+/* the one-line pitch under the hook */
+.pitch {
+  margin-top: var(--space-1);
+  max-width: 26rem;
+  font-size: 0.8125rem;
+  line-height: 1.3;
+  color: var(--ink-2);
+}
+
+/* The header's links: one quiet row under the clock (they used to stack down behind the right panel). */
+.mc-nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.15rem 0.9rem;
+  max-width: 21rem;
+  margin-top: var(--space-1);
+  font-size: 0.8rem;
+}
+.mc-nav a {
+  color: var(--accent);
+}
+@media (min-width: 861px) {
+  .mc-right.glass {
+    top: 178px;
+    max-height: calc(100vh - 178px - 128px);
+  }
+}
+
+/* BUG, 1280x720: at that height the panel's own CTAs ("Fix it in Strengthen", "Present the damage") sit
+   below its bottom edge with nothing to show it scrolls — the OS's overlay scrollbar stays invisible until
+   hovered. A persistent, visibly colored thin scrollbar replaces it so the panel always shows there is more. */
+.mc-right.glass {
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ink-2) transparent;
+}
+.mc-right.glass::-webkit-scrollbar {
+  width: 8px;
+}
+.mc-right.glass::-webkit-scrollbar-track {
+  background: transparent;
+}
+.mc-right.glass::-webkit-scrollbar-thumb {
+  background: var(--ink-2);
+  border-radius: 4px;
+}

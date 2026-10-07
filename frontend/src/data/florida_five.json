@@ -1,0 +1,119 @@
+{
+ "note": "Real, large Florida data-center proposals at their publicly reported sizes (see sources). Each test places a campus of that size at that location on a SYNTHETIC grid model; it is not a prediction about the real project or the real utility. 'status' is the catalog's bucket (for styling and sorting); 'status_reported' is the status in the sources' own words, and is what the page shows. 'mw_reported' is the size as the source words it, when that differs from the plain number tested (mw_reported_whole: it already says what the figure is, so the page does not add 'reported'). 'status_note' is the full sourced status line and 'hypothetical' means the MW is not a reported data-center load, so the test is worded as a hypothetical campus.",
+ "entries": [
+  {
+   "id": "stonebridge-fort-meade",
+   "name": "Fort Meade campus",
+   "place": "Fort Meade",
+   "lat": 27.752,
+   "lon": -81.8018,
+   "mw": 1200,
+   "status": "announced",
+   "status_reported": "announced",
+   "sources": [
+    {
+     "title": "Fort Meade moves forward with controversial $2.6B data center project despite community op",
+     "url": "https://www.fox13news.com/news/fort-meade-data-center-project-community-opposition"
+    },
+    {
+     "title": "Fort Meade is one step closer to building Florida's first hyperscale AI data center (WUSF)",
+     "url": "https://www.wusf.org/environment/2026-04-08/fort-meade-is-one-step-closer-to-building-floridas-first-hysperscale-ai-data-center"
+    }
+   ]
+  },
+  {
+   "id": "atlas-compute-fort-pierce",
+   "name": "Atlas Compute AI campus",
+   "place": "Fort Pierce",
+   "lat": 27.4467,
+   "lon": -80.3256,
+   "mw": 1000,
+   "mw_reported": "up to 1,000 MW",
+   "size_note": "phase 1: 240 MW",
+   "status": "announced",
+   "status_reported": "announced",
+   "sources": [
+    {
+     "title": "Atlas Compute Secures Land and Utilities for 240 MW AI Data Center Campus in Central Flori",
+     "url": "https://www.globenewswire.com/news-release/2025/11/06/3182873/0/en/Atlas-Compute-Secures-Land-and-Utilities-for-240-MW-AI-Data-Center-Campus-in-Central-Florida-with-1-GW-Expansion-Capacity.html"
+    },
+    {
+     "title": "Atlas Compute (company site)",
+     "url": "https://atlascompute.ai/"
+    }
+   ]
+  },
+  {
+   "id": "sentinel-grove-fort-pierce",
+   "name": "Sentinel Grove (Project Jarvis)",
+   "place": "near Fort Pierce",
+   "lat": 27.4467,
+   "lon": -80.3256,
+   "mw": 1000,
+   "status": "paused/canceled",
+   "status_reported": "paused",
+   "sources": [
+    {
+     "title": "Officials fail to back plans for 1GW data center campus in Florida - DCD",
+     "url": "https://www.datacenterdynamics.com/en/news/officials-fail-to-back-plans-for-1gw-data-center-campus-in-florida/"
+    },
+    {
+     "title": "St. Lucie County Data Centers \u2014 Sentinel Grove, Project Jarvis, Atlas Compute | FloridaDat",
+     "url": "https://floridadatacenters.org/st-lucie-county"
+    }
+   ]
+  },
+  {
+   "id": "pba-holdings-loxahatchee",
+   "name": "Project Tango",
+   "place": "Loxahatchee",
+   "lat": 26.7,
+   "lon": -80.37,
+   "mw": 600,
+   "status": "paused/canceled",
+   "status_reported": "rejected by the county",
+   "sources": [
+    {
+     "title": "'Not compatible': Palm Beach County rejects controversial Project Tango AI data center (WL",
+     "url": "https://www.wlrn.org/government-politics/2026-07-16/project-tango-ai-data-center-palm-beach-rejected"
+    },
+    {
+     "title": "Project Tango fuels debate over Florida's first hyperscale AI data center (Local 10)",
+     "url": "https://www.local10.com/news/local/2026/07/15/project-tango-fuels-debate-over-floridas-first-hyperscale-ai-data-center/"
+    }
+   ]
+  },
+  {
+   "id": "nextnrg-near-jacksonville-international-airport",
+   "name": "NextNRG Nassau County campus",
+   "place": "Nassau County",
+   "lat": 30.4941,
+   "lon": -81.6879,
+   "mw": 200,
+   "status": "paused/canceled",
+   "status_reported": "CEO says solar, not a data center",
+   "status_note": "The company's CEO has said the project is solar, not a data center (First Coast News, Apr 20); the county reports no active or pending applications (Apr 14).",
+   "hypothetical": true,
+   "sources": [
+    {
+     "title": "Concerns grow over proposed AI data center in Nassau County | Jacksonville Today",
+     "url": "https://jaxtoday.org/2026/06/01/data-center-nassau-county/"
+    },
+    {
+     "title": "First Coast News (via Yahoo): CEO says he wants to build solar farm, not data center in Nassau County",
+     "url": "https://www.yahoo.com/news/articles/energy-companys-ceo-says-wants-215155950.html"
+    },
+    {
+     "title": "Jax Daily Record: Nassau County pursuing 12-month moratorium on data center development (April 14, 2026)",
+     "url": "https://www.jaxdailyrecord.com/news/2026/apr/14/nassau-county-pursuing-12-month-moratorium-on-data-center-development/"
+    },
+    {
+     "title": "NextNRG Nassau County Data Center & Energy Campus \u2014 Florida (Compute Atlas)",
+     "url": "https://www.compute-atlas.com/facilities/nextnrg-nassau-county-data-center-energy-campus-fl"
+    }
+   ],
+   "mw_reported": "200 MW (the company's microgrid figure)",
+   "mw_reported_whole": true
+  }
+ ]
+}

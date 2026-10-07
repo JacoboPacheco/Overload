@@ -1,0 +1,185 @@
+/* "Run the cascade": the button (shell/RunCascadeButton) and the cue that carries it beside the campus dot
+   (shell/CascadeCue). It wears the same surface, border, radius and type as the map's own controls (+, −, All of
+   Florida) and the scenario strip's Start over, so it reads as part of the chrome; the blue accent only shows on
+   hover and keyboard focus. Red stays out of it: red is for what is lost. */
+
+/* ------------------------------------------------------------------ the button */
+.run-btn {
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.3rem; /* about 34 px: as tall as the map controls beside it */
+  margin: 0;
+  padding: 0 0.85rem 0 0.7rem;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  white-space: nowrap;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 120ms ease-out,
+    background-color 120ms ease-out;
+}
+
+/* the play mark: pale like the label, blue when the button is hovered or focused */
+.run-btn__mark {
+  flex: none;
+  width: 0.5625rem;
+  height: 0.625rem;
+  color: var(--ink);
+  transition: color 120ms ease-out;
+}
+
+.run-btn:hover:not(:disabled) {
+  border-color: var(--accent);
+  background-color: #192539; /* --surface with --glass-hi over it, opaque */
+}
+
+.run-btn:hover:not(:disabled) .run-btn__mark,
+.run-btn:focus-visible .run-btn__mark {
+  color: var(--accent);
+}
+
+.run-btn:active:not(:disabled) {
+  background-color: #0a1220;
+}
+
+.run-btn:focus-visible {
+  border-color: var(--accent);
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* running: quiet, not red; the request is out and the replay is playing */
+.run-btn[aria-busy='true'] {
+  cursor: progress;
+  color: var(--ink-2);
+}
+
+.run-btn[aria-busy='true'] .run-btn__mark {
+  opacity: 0.55;
+}
+
+/* nothing to run yet (no data center dropped) */
+.run-btn:disabled:not([aria-busy='true']) {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* a finger needs a bigger target than a pointer */
+@media (pointer: coarse) {
+  .run-btn {
+    min-height: 2.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .run-btn,
+  .run-btn__mark {
+    transition: none;
+  }
+}
+
+/* in the bottom bar it sits beside Play / Pause: the same fill, edge, height and type as they have */
+.timeline__cta .run-btn {
+  font-size: inherit;
+  padding-inline: 0.95rem;
+  background: var(--glass-hi);
+  border-color: var(--glass-edge);
+}
+.timeline__cta .run-btn:hover:not(:disabled) {
+  background: var(--glass-edge);
+}
+
+/* the bottom bar's Play / Pause used to be the first .btn in its group (index.css sizes that one large);
+   keep them plain when the Run button is not rendered before them */
+.timeline__cta > .btn:first-child {
+  font-size: inherit;
+  padding: 0.45rem 0.9rem;
+}
+
+/* ------------------------------------------------------------------ the cue beside the dot */
+/* An HTML layer over the map (shell/CascadeCue): a short thin leader from the dot's ring, then the button, flush
+   at the end of it. The side (right, left, below, above) is chosen so it never covers a town's name; --off is the
+   ring's radius, and LEADER in CascadeCue.jsx is the leader's length below. */
+.run-cue {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+  animation: run-cue-in 320ms ease-out 450ms both;
+}
+
+.run-cue::before {
+  content: '';
+  flex: none;
+  background: var(--ink-2);
+  opacity: 0.85;
+}
+
+.run-cue .run-btn {
+  pointer-events: auto;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.4);
+}
+
+.run-cue--right {
+  flex-direction: row;
+  transform: translate(var(--off), -50%);
+}
+.run-cue--right::before {
+  width: 10px;
+  height: 1px;
+}
+
+.run-cue--left {
+  flex-direction: row-reverse;
+  transform: translate(calc(-100% - var(--off)), -50%);
+}
+.run-cue--left::before {
+  width: 10px;
+  height: 1px;
+}
+
+.run-cue--below {
+  flex-direction: column;
+  transform: translate(-50%, var(--off));
+}
+.run-cue--below::before {
+  width: 1px;
+  height: 10px;
+}
+
+.run-cue--above {
+  flex-direction: column-reverse;
+  transform: translate(-50%, calc(-100% - var(--off)));
+}
+.run-cue--above::before {
+  width: 1px;
+  height: 10px;
+}
+
+.run-cue__box {
+  display: flex;
+}
+
+@keyframes run-cue-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .run-cue {
+    animation: none;
+  }
+}

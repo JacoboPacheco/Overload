@@ -1,0 +1,571 @@
+/* The blast replay — "an atomic bomb in slow motion", in the incident-room look: the map's effects
+   (shell/CascadeFX.jsx), the toll (people hit and the cost of the outage) and "Where the people are"
+   (shell/ImpactPanel.jsx), the map jolt (App.jsx listens for overload:leap) and the hit lights on the map
+   (store view: .sub--hit). Sober and heavy: plain tabular figures, no glow, no outlines, no pops; red only
+   for what is lost. Colors read the index.css tokens; --loss is the red of the figures (a touch lighter than
+   --overload, for text on the dark panel). */
+:root {
+  --loss: #ff5470;
+}
+
+/* ------------------------------------------------------------------ map: the blast (CascadeFX) */
+
+/* the failed line: white-hot, then red, then dead (it stays tripped until the replay ends) */
+.bx-snap {
+  stroke: #ffffff;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  animation: bx-snap 1100ms ease-out both;
+}
+
+@keyframes bx-snap {
+  0% {
+    opacity: 0;
+    stroke: #ffffff;
+    stroke-width: 8px;
+  }
+  1% {
+    opacity: 1;
+    stroke: #ffffff;
+    stroke-width: 8px;
+  }
+  20% {
+    stroke: #ffd3db;
+    stroke-width: 5px;
+  }
+  45% {
+    stroke: var(--overload);
+    stroke-width: 3px;
+  }
+  100% {
+    opacity: 1;
+    stroke: var(--tripped);
+    stroke-width: 1.5px;
+  }
+}
+
+/* a light the front passes: a white flash, then it stays red (the people there are counted) */
+.bx-hit {
+  fill: #ffffff;
+  opacity: 0;
+  animation: bx-hit 900ms ease-out both;
+}
+
+@keyframes bx-hit {
+  0% {
+    opacity: 0;
+    fill: #ffffff;
+  }
+  1% {
+    opacity: 1;
+    fill: #ffffff;
+  }
+  30% {
+    fill: #ffc2cc;
+  }
+  100% {
+    opacity: 0.95;
+    fill: var(--overload);
+  }
+}
+
+/* and a faint red disc on the land it serves: marks the hit area, no glow, no pulse */
+.bx-hit__mark {
+  fill: var(--overload);
+  opacity: 0;
+  animation: bx-hit-mark 700ms ease-out both;
+}
+
+@keyframes bx-hit-mark {
+  0% {
+    opacity: 0;
+  }
+  1% {
+    opacity: 0.32;
+  }
+  100% {
+    opacity: 0.12;
+  }
+}
+
+/* the canvas over the map (CascadeFX BlastCanvas): the blast front, the flares, the sparks at the
+   head of the darkness, the fires, the labels */
+.bx-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* the hatch for areas that lose power (CascadeFX's <pattern>): opaque inside, the group sets how faint,
+   so overlapping areas union cleanly instead of stacking darker */
+.bx-hatch__bg {
+  fill: #030205;
+}
+
+.bx-hatch__ln {
+  stroke: #b3263b;
+}
+
+.bx-darks {
+  opacity: 0.55;
+}
+
+/* a light going out as the darkness arrives: the land around it is hatched */
+.bx-dark {
+  fill: url(#bx-hatch);
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: bx-dark 600ms ease-in both;
+}
+
+@keyframes bx-dark {
+  0% {
+    opacity: 0;
+    transform: scale(0.35);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* while the blast plays, and through the fire's afterglow, nothing on the base map animates on its own:
+   the blast (then the fire) is the motion. While it plays the base map's dark areas step aside: the
+   replay draws every one of them (from where the replay started), so the hatch never stacks (with
+   reduced motion the replay's layer is off, index.css .fx, and the base map keeps them) */
+.mc:has(.bx, .bxa) .ln--over {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mc:has(.bx) .blackout {
+    visibility: hidden;
+  }
+}
+
+/* before the run: the line a "Where the people are" row points at */
+.bx-aim__under {
+  stroke: var(--night);
+  stroke-opacity: 0.8;
+  stroke-width: 6px;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.bx-aim__line {
+  stroke: #ffffff;
+  stroke-width: 2px;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.bx-aim__ring {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke;
+}
+
+/* the base map between replays: a light the blast reached (people there are counted) */
+.sub.sub--hit {
+  fill: var(--overload);
+  fill-opacity: 0.85;
+}
+
+.halo.sub--hit {
+  opacity: 0.15;
+}
+
+/* a big leap jolts the whole map (App toggles .mc--quake; --quake = amplitude) */
+.mc--quake .map {
+  animation: bx-quake 480ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+@keyframes bx-quake {
+  0% {
+    transform: translate(0, 0);
+  }
+  10% {
+    transform: translate(calc(var(--quake, 6px) * -1), calc(var(--quake, 6px) * 0.5));
+  }
+  22% {
+    transform: translate(var(--quake, 6px), calc(var(--quake, 6px) * -0.6));
+  }
+  36% {
+    transform: translate(calc(var(--quake, 6px) * -0.7), calc(var(--quake, 6px) * 0.35));
+  }
+  52% {
+    transform: translate(calc(var(--quake, 6px) * 0.45), calc(var(--quake, 6px) * -0.3));
+  }
+  68% {
+    transform: translate(calc(var(--quake, 6px) * -0.25), calc(var(--quake, 6px) * 0.15));
+  }
+  84% {
+    transform: translate(calc(var(--quake, 6px) * 0.1), 0);
+  }
+  100% {
+    transform: translate(0, 0);
+  }
+}
+
+/* ------------------------------------------------------------------ the toll (ImpactPanel) */
+.toll {
+  display: grid;
+  gap: var(--space-2);
+  /* a jolt may reach into the panel's padding, never make it scroll */
+  overflow: clip;
+  overflow-clip-margin: 12px;
+}
+
+.toll__figs {
+  display: grid;
+  gap: var(--space-3);
+  will-change: transform;
+}
+
+.toll__fig {
+  display: grid;
+  gap: 0.15rem;
+  container-type: inline-size;
+  min-width: 0;
+}
+
+.toll__fig[hidden] {
+  display: none;
+}
+
+.toll__k {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+/* the figures: plain, heavy, tabular; the same size class for people and money */
+.toll__n {
+  display: block;
+  font-size: min(3.1rem, 17cqi);
+  line-height: 0.95;
+  font-weight: 700;
+  font-stretch: 75%;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.toll__n--people {
+  color: var(--loss);
+}
+
+.toll--zero .toll__n--people,
+.toll--calm .toll__n--people {
+  color: var(--ink);
+}
+
+.toll__n--money {
+  color: var(--ink);
+}
+
+/* nobody hit yet: a quiet dash holds the figure's place until the first leap prices it */
+.toll__fig--pending .toll__n--money {
+  color: var(--ink-2);
+}
+
+.toll__unit {
+  font-size: 0.56em;
+  font-weight: 650;
+  font-stretch: 85%;
+  letter-spacing: 0;
+}
+
+.toll__range {
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.toll__why,
+.toll__how {
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+
+.toll__line {
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.toll__line b {
+  color: var(--ink);
+  font-weight: 650;
+}
+
+/* ------------------------------------------------------------------ before the run (ImpactPanel) */
+.risk {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.risk__strain {
+  font-size: 0.875rem;
+  color: var(--ink);
+}
+
+.risk__pct {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.risk__pct--over {
+  color: var(--loss);
+}
+
+.risk__already {
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+}
+
+.risk__already strong {
+  color: var(--loss);
+  font-variant-numeric: tabular-nums;
+}
+
+.risk__lead {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.risk__big {
+  font-size: 2.4rem;
+  line-height: 0.95;
+  font-weight: 700;
+  font-stretch: 75%;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.risk__k {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.risk__text {
+  margin-top: 0.2rem;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+
+.risk__list {
+  list-style: none;
+  margin: 0 calc(-1 * var(--space-2));
+  padding: 0;
+  display: grid;
+}
+
+.risk__list > li + li {
+  border-top: 1px solid var(--glass-hi);
+}
+
+.risk__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.05rem var(--space-3);
+  width: 100%;
+  padding: 0.4rem var(--space-2);
+  font: inherit;
+  color: var(--ink);
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.risk__row:hover,
+.risk__row:focus-visible {
+  background: var(--glass-hi);
+}
+
+.risk__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  font-stretch: 88%;
+}
+
+.risk__meta {
+  grid-row: 2;
+  font-size: 0.75rem;
+  color: var(--ink-2);
+}
+
+/* people only: a line's people overlap the next line's, so no per-row money before the run (the whole
+   case is priced once, under the list) */
+.risk__people {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  font-weight: 700;
+  font-stretch: 80%;
+  color: var(--ink);
+}
+
+.risk__note,
+.risk__calm {
+  font-size: 0.75rem;
+  color: var(--ink-2);
+}
+
+.risk__calm {
+  font-size: 0.8125rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mc--quake .map {
+    animation: none;
+  }
+}
+
+/* ------------------------------------------------------------------ where it connects (shell/SiteVerdict) */
+.sv {
+  display: grid;
+  gap: 0.35rem;
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--glass-hi);
+}
+
+.sv__at {
+  font-size: 0.875rem;
+  color: var(--ink-2);
+}
+
+.sv__at strong {
+  color: var(--ink);
+}
+
+.sv__kv {
+  font-variant-numeric: tabular-nums;
+}
+
+.sv__verdict {
+  font-size: 1.05rem;
+}
+
+/* the size asked against the room here, one scale: the room in quiet ink, what goes past it in red */
+.sv__bar {
+  position: relative;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--glass-hi);
+  overflow: hidden;
+}
+
+.sv__room {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--hr-ok);
+  opacity: 0.85;
+}
+
+.sv--over .sv__room {
+  background: var(--ink-2);
+}
+
+.sv__past {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: repeating-linear-gradient(135deg, var(--loss) 0 4px, transparent 4px 7px);
+}
+
+.sv__room-text {
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+}
+
+.sv__room-text strong {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ------------------------------------------------------------------ after the cascade: on to Strengthen (ImpactPanel) */
+.to-strengthen {
+  display: grid;
+  gap: 0.1rem;
+  width: 100%;
+  padding: 0.6rem 0.8rem;
+  font: inherit;
+  text-align: left;
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid color-mix(in srgb, var(--hr-ok) 55%, transparent);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.to-strengthen:hover,
+.to-strengthen:focus-visible {
+  background: color-mix(in srgb, var(--hr-ok) 10%, transparent);
+}
+
+.to-strengthen__q {
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+}
+
+.to-strengthen__a {
+  font-weight: 700;
+  color: var(--hr-ok);
+}
+
+/* riding along under "Fix it in Strengthen" instead of a second full-width card: one line, no border/fill */
+.to-strengthen--compact {
+  padding: 0.15rem 0.8rem 0.4rem;
+  border: none;
+  background: none;
+}
+
+.to-strengthen--compact:hover,
+.to-strengthen--compact:focus-visible {
+  background: none;
+  text-decoration: underline;
+}
+
+.to-strengthen--compact .to-strengthen__a {
+  font-weight: 600;
+  font-size: 0.8125rem;
+}
+
+/* ------------------------------------------------------------------ before anything is dropped (ImpactPanel) */
+.start-here {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.start-here__lead {
+  font-size: 1rem;
+  line-height: 1.35;
+  color: var(--ink);
+}
+
+.start-here__steps {
+  margin: 0;
+  padding-left: 1.2rem;
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--ink-2);
+}

@@ -1,0 +1,577 @@
+/* The AI label and the "How AI is used" panel: quiet, plain text, no outlines around numbers. */
+.aib {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  color: var(--ink-2);
+  font-size: 0.74rem;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+.aib__dot {
+  width: 0.5em;
+  height: 0.5em;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.aib--engine .aib__dot {
+  background: var(--lit);
+}
+.aib--fallback {
+  color: var(--strain);
+}
+.aib--fallback .aib__dot {
+  background: var(--strain);
+}
+.aib__check {
+  color: var(--hr-ok);
+}
+.aib__note {
+  color: var(--ink-2);
+}
+/* in a narrow column the label may wrap rather than push past its edge */
+.aib--wrap {
+  white-space: normal;
+}
+
+.aihow__open {
+  appearance: none;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 0.8rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.aihow__open:hover,
+.aihow__open:focus-visible {
+  color: var(--ink);
+}
+.aihow {
+  width: min(680px, calc(100vw - 2 * var(--gutter)));
+  max-height: calc(100vh - 2 * var(--gutter));
+  padding: 0;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--radius-lg);
+}
+.aihow::backdrop {
+  background: rgba(2, 5, 10, 0.72);
+}
+.aihow__body {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  overflow: hidden auto; /* the sticky head's edge-to-edge margins must never make it scroll sideways */
+  max-height: calc(100vh - 2 * var(--gutter));
+}
+/* the title and Close stay in view while the list scrolls (it opens scrolled to the feature it came from) */
+.aihow__head {
+  position: sticky;
+  top: calc(-1 * var(--space-4));
+  z-index: 1;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: calc(-1 * var(--space-4)) calc(-1 * var(--space-4)) 0;
+  padding: var(--space-4) var(--space-4) var(--space-2);
+  background: var(--surface);
+}
+.aihow__head h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+.aihow__x {
+  appearance: none;
+  background: none;
+  border: 0;
+  color: var(--ink-2);
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.aihow__rule {
+  margin: 0;
+  color: var(--ink);
+}
+.aihow__list {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.aihow__list li {
+  display: grid;
+  gap: 0.15rem;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--glass-edge);
+  font-size: 0.88rem;
+  color: var(--ink-2);
+}
+.aihow__list em {
+  font-style: normal;
+  color: var(--ink);
+}
+.aihow__list strong {
+  color: var(--ink);
+  font-size: 0.95rem;
+}
+.aihow__served {
+  color: var(--hr-ok);
+  font-size: 0.8rem;
+}
+/* the entry for the feature the panel was opened from */
+.aihow__list li.aihow__item--here {
+  padding-left: var(--space-3);
+  border-left: 2px solid var(--accent);
+}
+.aihow__here {
+  margin-left: var(--space-2);
+  color: var(--ink-2);
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+.aihow__none {
+  margin: 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--glass-edge);
+  color: var(--ink-2);
+  font-size: 0.88rem;
+}
+.aihow__none em {
+  font-style: normal;
+  color: var(--ink);
+}
+.aihow__foot {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 0.8rem;
+}
+.aihow__h3 {
+  margin: var(--space-2) 0 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+  font-size: 1rem;
+}
+
+/* "How we know it's right": the validation, the fix rule and the checker's ledger. Plain tabular figures on thin
+   rules (no boxes around numbers); amber only on a rejection count, nothing glows. */
+.aitrust {
+  display: grid;
+  gap: var(--space-3);
+}
+.aitrust__title {
+  margin: 0;
+  font-size: 1rem;
+}
+.aitrust__block {
+  display: grid;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--glass-edge);
+}
+.aitrust__h4 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem var(--space-2);
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.aitrust__since {
+  color: var(--ink-2);
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  font-size: 0.78rem;
+}
+.aitrust__lead {
+  margin: 0;
+  color: var(--ink);
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+.aitrust__note,
+.aitrust__muted {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+.aitrust__stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+}
+.aitrust__stats div {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 0.1rem;
+  min-width: 0;
+}
+.aitrust__stats dt {
+  color: var(--ink-2);
+  font-size: 0.72rem;
+  line-height: 1.3;
+}
+.aitrust__stats dd {
+  margin: 0;
+  color: var(--ink);
+  font-size: 1.35rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+.aitrust__scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.aitrust__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+}
+.aitrust__table th,
+.aitrust__table td {
+  padding: 0.3rem 0.5rem 0.3rem 0;
+  border-bottom: 1px solid var(--glass-edge);
+  text-align: right;
+  vertical-align: baseline;
+}
+.aitrust__table th:first-child {
+  text-align: left;
+}
+.aitrust__table thead th {
+  color: var(--ink-2);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+.aitrust__table tbody th {
+  color: var(--ink);
+  font-weight: 500;
+}
+.aitrust__table td {
+  color: var(--ink);
+}
+.aitrust__table td.aitrust__rej {
+  color: var(--strain);
+}
+.aitrust__table--ledger tbody th {
+  width: 55%;
+}
+.aitrust__table--states {
+  min-width: 300px;
+}
+.aitrust__row--here th,
+.aitrust__row--here td {
+  background: var(--glass-hi);
+}
+.aitrust__more summary {
+  color: var(--accent);
+  font-size: 0.84rem;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.aitrust__more[open] {
+  display: grid;
+  gap: var(--space-2);
+}
+.aitrust__more .aitrust__scroll {
+  max-height: 20rem;
+  overflow-y: auto;
+}
+.aitrust__more thead th {
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+}
+.aitrust__h5 {
+  margin: var(--space-1) 0 0;
+  color: var(--ink-2);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+.aitrust__catches {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.aitrust__catches li {
+  display: grid;
+  gap: 0.1rem;
+  padding-left: var(--space-2);
+  border-left: 2px solid var(--strain);
+  font-size: 0.84rem;
+  line-height: 1.4;
+}
+.aitrust__catch {
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.aitrust__catch code,
+.aitrust__muted code {
+  padding: 0 0.3rem;
+  border-radius: 4px;
+  background: var(--glass-hi);
+  color: var(--ink);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.8rem;
+}
+.aitrust__meta {
+  color: var(--ink-2);
+  font-size: 0.75rem;
+}
+.aitrust__limits {
+  margin: 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--glass-edge);
+  color: var(--ink-2);
+  font-size: 0.82rem;
+}
+.aitrust__limits em {
+  font-style: normal;
+  color: var(--ink);
+}
+.aitrust__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+@media (max-width: 560px) {
+  .aitrust__stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .aitrust__stats dd {
+    font-size: 1.15rem;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .aihow[open] {
+    animation: aihow-in 0.16s ease-out;
+  }
+  @keyframes aihow-in {
+    from {
+      opacity: 0;
+    }
+  }
+}
+
+/* "Watch the AI work": the agent's run as a timeline. Plain rows on a thin rule; Gemini's steps carry the accent,
+   the engine's the pale "lit" color; red only where the engine found a line still over its limit, green where it holds. */
+.agt {
+  display: grid;
+  gap: var(--space-2);
+}
+.agt__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.agt__h {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+.agt__list {
+  position: relative;
+  display: grid;
+  gap: 0.55rem;
+  margin: 0;
+  padding: 0 0 0 1.1rem;
+  list-style: none;
+}
+.agt__list::before {
+  content: '';
+  position: absolute;
+  top: 0.35rem;
+  bottom: 0.35rem;
+  left: 0.3rem;
+  width: 1px;
+  background: var(--glass-edge);
+}
+.agt__item {
+  position: relative;
+  display: grid;
+  grid-template-columns: 4.3rem minmax(0, 1fr);
+  gap: 0.15rem 0.6rem;
+  align-items: baseline;
+  font-size: 0.84rem;
+  line-height: 1.4;
+}
+/* the dot on the rule: whose step it is */
+.agt__item::before {
+  content: '';
+  position: absolute;
+  top: 0.45em;
+  left: calc(-1.1rem + 0.3rem - 3.5px);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--lit);
+  box-shadow: 0 0 0 3px var(--surface);
+}
+.agt__item--gemini::before {
+  background: var(--accent);
+}
+.agt__who {
+  color: var(--ink-2);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.agt__who--gemini {
+  color: var(--accent);
+}
+.agt__body {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+}
+.agt__title {
+  margin: 0;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.agt__detail {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 0.78rem;
+  overflow-wrap: anywhere;
+}
+.agt__call {
+  justify-self: start;
+  max-width: 100%;
+  padding: 0.05rem 0.35rem;
+  border-radius: 4px;
+  background: var(--glass-hi);
+  color: var(--current);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.74rem;
+  overflow-wrap: anywhere;
+}
+.agt__item--muted .agt__title,
+.agt__tone--muted > .agt__title {
+  color: var(--ink-2);
+}
+/* the engine's verdict under a proposal or a tool call */
+.agt__verdict {
+  position: relative;
+  display: grid;
+  grid-template-columns: 4.3rem minmax(0, 1fr) auto;
+  gap: 0.6rem;
+  align-items: baseline;
+  margin-top: 0.3rem;
+  margin-left: -4.9rem;
+  padding: 0.35rem 0.5rem 0.35rem 0.6rem;
+  border-left: 2px solid var(--glass-edge);
+  background: var(--glass-hi);
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+.agt__verdict.agt__tone--over {
+  border-left-color: var(--overload);
+}
+.agt__verdict.agt__tone--over .agt__title {
+  color: #ff8fa2;
+}
+.agt__verdict.agt__tone--holds {
+  border-left-color: var(--hr-ok);
+}
+.agt__verdict.agt__tone--holds .agt__title {
+  color: var(--hr-ok);
+}
+.agt__item:not(.agt__item--pair).agt__tone--over > .agt__body > .agt__title {
+  color: #ff8fa2;
+}
+.agt__item:not(.agt__item--pair).agt__tone--holds > .agt__body > .agt__title {
+  color: var(--hr-ok);
+}
+.agt__ms {
+  color: var(--ink-2);
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.agt__working,
+.agt__totals {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 0.78rem;
+}
+/* brief (the show): a proposal is its title; the engine's verdict keeps its detail (what is still over, by how much) */
+.agt--brief .agt__item--pair > .agt__body > .agt__detail {
+  display: none;
+}
+.agt-toggle {
+  display: grid;
+  gap: var(--space-2);
+}
+.agt-toggle__btn {
+  justify-self: start;
+  appearance: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 0.84rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.agt-toggle__btn:hover,
+.agt-toggle__btn:focus-visible {
+  color: var(--ink);
+}
+@media (max-width: 520px) {
+  .agt__item,
+  .agt__verdict {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .agt__verdict {
+    margin-left: 0;
+  }
+  .agt__verdict .agt__ms {
+    justify-self: start;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* a step arrives: a short fade and a small drop, then the engine's verdict half a step later */
+  .agt--anim .agt__item {
+    animation: agt-in 260ms ease-out both;
+  }
+  .agt--anim .agt__verdict {
+    animation: agt-in 260ms ease-out both;
+    animation-delay: calc(var(--step, 650ms) * 0.45);
+  }
+  @keyframes agt-in {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+  }
+}

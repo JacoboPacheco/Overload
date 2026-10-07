@@ -1,0 +1,294 @@
+/* Danger zones (owned by the danger track). Tokens only (index.css). Incident-room look: the zones are
+   flat translucent red with a hairline edge (no glow, no pulse), the list is plain aligned rows. */
+
+/* ------------------------------------------------------------------ panel */
+.dz {
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.dz-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.dz-head .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.dz-toggle__dot {
+  flex: none;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  border: 1.5px solid var(--overload);
+}
+
+.dz-head .btn[aria-pressed='true'] {
+  border-color: var(--overload);
+  color: var(--ink);
+  background: color-mix(in srgb, var(--overload) 14%, transparent);
+}
+
+.dz-head .btn[aria-pressed='true'] .dz-toggle__dot {
+  background: var(--overload);
+}
+
+.dz-lede {
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+}
+
+.dz-lede strong {
+  color: var(--ink);
+}
+
+.dz-size-note {
+  color: var(--warn-text);
+}
+
+.dz-body {
+  gap: var(--space-2);
+}
+
+.dz-body--stale .dz-list {
+  opacity: 0.55;
+}
+
+.dz-sum {
+  font-size: 0.8125rem;
+  color: var(--ink);
+}
+
+.dz-warn {
+  font-size: 0.8125rem;
+  color: var(--warn-text);
+  background: var(--warn-bg);
+  border-radius: var(--radius);
+  padding: var(--space-2) var(--space-3);
+}
+
+.dz-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.dz-item {
+  border-radius: var(--radius);
+}
+
+.dz-row {
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1.1rem minmax(0, 1fr) auto;
+  gap: var(--space-2);
+  align-items: baseline;
+  padding: 0.4rem 0.4rem;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  cursor: pointer;
+}
+
+.dz-item + .dz-item {
+  border-top: 1px solid var(--glass-hi);
+}
+
+.dz-row:hover,
+.dz-item--hover .dz-row {
+  background: var(--glass-hi);
+}
+
+.dz-row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.dz-item--placed .dz-row {
+  background: color-mix(in srgb, var(--overload) 9%, transparent);
+}
+
+/* the rank: a plain muted figure, aligned, no badge */
+.dz-rank {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.dz-row__text {
+  display: grid;
+  gap: 0.05rem;
+  min-width: 0;
+  font-size: 0.8125rem;
+}
+
+.dz-row__text strong {
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.dz-row__n {
+  display: grid;
+  justify-items: end;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  font-stretch: 80%;
+  font-variant-numeric: tabular-nums;
+  color: var(--loss, var(--overload));
+  white-space: nowrap;
+}
+
+.dz-row__n small {
+  font-size: 0.6875rem;
+  font-weight: 500;
+  font-stretch: 100%;
+  color: var(--ink-2);
+}
+
+.dz-row__meta {
+  color: var(--ink-2);
+  font-size: 0.75rem;
+}
+
+.dz-run {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  padding: 0.3rem 0.4rem 0.4rem 1.9rem;
+}
+
+.dz-run__label {
+  font-size: 0.75rem;
+  color: var(--ink-2);
+}
+
+.dz-link {
+  font: inherit;
+  font-size: 0.8125rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--current);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.dz-note {
+  font-size: 0.75rem;
+  color: var(--ink-2);
+}
+
+/* #/preview/danger: a narrow preview, so the zones in the middle of the map stay visible (phones stack) */
+@media (min-width: 861px) {
+  .preview-host:has(.dz-preview) {
+    right: auto;
+    width: 340px;
+  }
+}
+
+/* ------------------------------------------------------------------ map */
+.dz-zone {
+  cursor: pointer;
+}
+
+/* flat translucent red, a hairline edge: where a campus this size would set off the biggest blackouts */
+.dz-glow {
+  fill: var(--overload);
+  fill-opacity: 0.13;
+  pointer-events: all;
+  transition: fill-opacity 0.2s, opacity 0.3s;
+}
+
+.dz-ring {
+  fill: none;
+  stroke: var(--overload);
+  stroke-width: 0.8;
+  stroke-opacity: 0.7;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.dz-core {
+  fill: var(--overload);
+  pointer-events: none;
+}
+
+.dz-hit {
+  fill: transparent;
+  pointer-events: all;
+}
+
+.dz-zone--hover .dz-ring,
+.dz-zone--placed .dz-ring {
+  stroke-width: 1.4;
+  stroke-opacity: 1;
+}
+
+.dz-zone--hover .dz-glow {
+  fill-opacity: 0.24;
+}
+
+.dz-labels {
+  pointer-events: none;
+}
+
+.dz-label {
+  fill: var(--ink);
+  font-family: var(--font);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.dz-label__n {
+  fill: var(--loss, var(--overload));
+  font-weight: 700;
+}
+
+/* legibility over the lights: a soft dark scrim behind each label (DangerLayer's gradient), not a stroke */
+.dz-scrim__core {
+  stop-color: var(--night);
+  stop-opacity: 0.8;
+}
+
+.dz-scrim__mid {
+  stop-color: var(--night);
+  stop-opacity: 0.6;
+}
+
+.dz-scrim__edge {
+  stop-color: var(--night);
+  stop-opacity: 0;
+}
+
+.dz-layer--stale {
+  opacity: 0.5;
+}
+
+/* a cascade is playing: the zones step back, the placed one keeps its ring */
+.dz-layer--quiet .dz-glow {
+  opacity: 0;
+}
+
+.dz-layer--quiet .dz-zone:not(.dz-zone--placed) .dz-ring {
+  stroke-opacity: 0.2;
+}
+
+.dz-layer--quiet .dz-core {
+  opacity: 0.3;
+}
+

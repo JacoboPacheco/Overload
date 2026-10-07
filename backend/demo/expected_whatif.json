@@ -1,0 +1,32 @@
+{
+  "site": "Orlando",
+  "lat": 28.5384,
+  "lon": -81.3789,
+  "mw": 500,
+  "bus": 26588,
+  "sub": 13682,
+  "overloaded_ids": [
+    33691,
+    33795,
+    33689,
+    33779,
+    33759,
+    33938,
+    33738
+  ],
+  "headroom_mw": 220.62,
+  "cascade_steps": 3,
+  "cascade_outcome": "islanded",
+  "hero": {
+    "site": "Fort Myers",
+    "lat": 26.64,
+    "lon": -81.87,
+    "mw": 1500,
+    "calm_mw": 500,
+    "sub": 14184,
+    "cascade_steps": 9,
+    "cascade_outcome": "islanded",
+    "dark_subs": 49,
+    "homes": 1051974
+  }
+}

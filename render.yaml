@@ -1,0 +1,57 @@
+# Render Blueprint: render.com -> New -> Blueprint -> pick this repo, and it creates
+# the backend service from this file, on the free plan. There is no database on purpose:
+# without DATABASE_URL the backend uses a local SQLite file (backend/database.py), which
+# costs nothing and never expires. The app's public routes never read it; it only holds
+# the optional demo sign-in. JWT_SECRET is generated for you; you're asked for
+# ALLOWED_ORIGINS in the dashboard (paste your Vercel URL once you have it).
+
+services:
+  - type: web
+    name: shellhacks-backend
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    # --proxy-headers: behind Render's proxy, trust X-Forwarded-For so the rate
+    # limiter sees each visitor's real IP instead of one shared proxy IP
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips='*'
+    healthCheckPath: /api/health
+    envVars:
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ALLOWED_ORIGINS
+        sync: false
+      # AI and voice (paste the values from backend/.env when Render asks; blank = the labeled fallbacks run)
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: ELEVENLABS_API_KEY
+        sync: false
+      # the Gemini key is on the paid tier: a higher whole-app cap, the stronger model for agent steps
+      - key: AI_DAILY_LIMIT
+        value: "1500/day"
+      - key: GEMINI_AGENT_MODEL
+        value: "gemini-3.5-flash-lite"
+      # Watch the story's director agent (a whole episode per call; cached after the first)
+      - key: GEMINI_SHOW_MODEL
+        value: "gemini-3.5-flash"
+      # The free tier gets a fraction of one CPU: no background warm-ups at startup there (each is computed
+      # on first use instead). Measured locally: peak memory 236 MB through every heavy path.
+      - key: DANGER_WARM
+        value: "0"
+      - key: FORECAST_PREWARM
+        value: "0"
+      - key: PLANTS_WARM
+        value: ""
+      - key: UNLOCK_WARM
+        value: "0"
+      - key: TIMELAPSE_WARM
+        value: "0"
+      - key: NARRATE_WARM
+        value: "0"
+      # the Python the app was tested on locally, and one BLAS thread: splu is single-threaded and the free tier has a fraction of a CPU
+      - key: PYTHON_VERSION
+        value: "3.13.14"
+      - key: OPENBLAS_NUM_THREADS
+        value: "1"
+      - key: OMP_NUM_THREADS
+        value: "1"

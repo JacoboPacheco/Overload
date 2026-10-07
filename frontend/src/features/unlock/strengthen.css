@@ -1,0 +1,2068 @@
+/* Strengthen the grid, the full page (StrengthenPage.jsx). App adds .mc--unlock to the map page's root while
+   mode === 'unlock'; the root becomes a grid: the answer, the capacity meter and the controls across the top, the
+   map (left) beside the plan (right), the credit line under both. The map and the pieces over it (the map key and
+   the selected campus's card) are placed in the map's area, so the shared map never remounts.
+   Incident room, sober: plain tabular figures, one condensed heavy sentence, the meter carries the color: light ink
+   for what fits today, GREEN (--hr-ok) only for what the upgrades and flexibility add, AMBER (--strain) for what
+   stops the next campus, the interface blue for selection, red nowhere (nothing here is lost). */
+
+.st-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------------ layout */
+@media (min-width: 861px) {
+  .mc.mc--unlock {
+    --st-rail-w: clamp(360px, 31vw, 470px);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--st-rail-w);
+    /* the head row caps at 46vh: an opened fold ("How sure/we know this number") scrolls inside it instead of
+       crushing the map row toward zero height (it kept a stable width regardless, but a squeezed CapacityMeter
+       still reflowed its cells as the row settled — capping this stops that flicker too) */
+    grid-template-rows: minmax(0, fit-content(46vh)) minmax(220px, 1fr) auto;
+    grid-template-areas:
+      'head head'
+      'map rail'
+      'credit credit';
+    column-gap: 14px;
+    row-gap: 12px;
+    padding: 14px var(--gutter) 0;
+  }
+
+  .mc--unlock > .st-key,
+  .mc--unlock > .st-card {
+    position: absolute;
+    z-index: 3;
+  }
+
+  .mc--unlock > .st-key {
+    left: 12px;
+    bottom: 12px;
+  }
+
+  .mc--unlock > .st-card {
+    top: 12px;
+    right: 12px;
+    width: min(360px, calc(100% - 24px));
+    max-height: calc(100% - 24px);
+    overflow: auto;
+  }
+
+  .st-rail {
+    min-height: 0;
+  }
+
+  .st-pane {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+}
+
+.mc--unlock > .map {
+  grid-area: map;
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.mc--unlock > .mc-loading {
+  grid-area: map;
+}
+
+.mc--unlock .map-controls {
+  right: 10px;
+  bottom: 10px;
+}
+
+/* The demo's cascade effects draw on a canvas that CascadeFX portals into the map box (outside the SVG group
+   App hides here), and it keeps drawing through the replay plus its afterglow: never over the Strengthen map. */
+.mc--unlock .bx-canvas {
+  display: none;
+}
+
+.mc--unlock > .mc-credit {
+  position: static;
+  grid-area: credit;
+  padding: 2px 0 8px;
+}
+
+.st-head {
+  grid-area: head;
+  display: grid;
+  /* every row keeps its own content's true height (never squeezed toward a child's min-height, e.g. the capacity
+     meter's) when the whole header outgrows its capped row and has to scroll internally instead */
+  grid-auto-rows: max-content;
+  gap: 12px;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.st-key,
+.st-card {
+  grid-area: map;
+}
+
+.st-rail {
+  grid-area: rail;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  container: st-rail / inline-size;
+  background: var(--surface);
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+/* ------------------------------------------------------------------ the answer */
+.st-answer {
+  display: grid;
+  gap: 6px;
+}
+
+.st-answer__main {
+  margin: 0;
+  font-size: clamp(1.55rem, 2.3vw, 2.3rem);
+  line-height: 1.04;
+  font-weight: 800;
+  font-stretch: 66%;
+  letter-spacing: -0.004em;
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+.st-answer--plain .st-answer__main {
+  font-size: clamp(1.35rem, 1.9vw, 1.8rem);
+}
+
+.st-answer__sub {
+  margin: 0;
+  max-width: 140ch;
+  font-size: 0.92rem;
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+
+.st-link {
+  font: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--accent);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ------------------------------------------------------------------ the capacity meter (CapacityMeter.jsx) */
+.cm {
+  position: relative;
+  min-width: 0;
+  min-height: 34px;
+}
+
+.cm-rows {
+  display: grid;
+  gap: 4px;
+}
+
+.cm-row {
+  position: relative;
+}
+
+.cm-row--flag {
+  padding-top: 21px;
+}
+
+.cm-cells {
+  display: flex;
+  align-items: stretch;
+  height: var(--cm-h);
+}
+
+.cm-cell {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 3px;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+/* the fill: rises from the bottom when the cell is bought or lit by the build-up */
+.cm-cell::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 100%;
+  transition: transform 0.34s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition-delay: var(--cm-d, 0ms);
+}
+
+.cm-cell--today::before {
+  background: var(--ink);
+  opacity: 0.9;
+}
+
+.cm-cell--bought::before {
+  background: var(--hr-ok);
+}
+
+.cm-cell--more::before,
+.cm-cell--bought.is-unlit::before {
+  transform: scaleY(0);
+}
+
+.cm-cell--more,
+.cm-cell--bought.is-unlit {
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--hr-ok) 55%, transparent);
+}
+
+.cm-cell--more:hover,
+.cm-cell--bought.is-unlit:hover {
+  box-shadow: inset 0 0 0 1.5px var(--hr-ok);
+}
+
+.cm-cell--today:hover::before,
+.cm-cell--bought:not(.is-unlit):hover::before {
+  filter: brightness(1.12);
+}
+
+/* past the power plants' reserve: a quiet hatch (they also need new generation) */
+.cm-cell--gen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(135deg, rgba(5, 10, 20, 0.26) 0 1px, transparent 1px 7px);
+  pointer-events: none;
+}
+
+.cm-cell--more.cm-cell--gen::after,
+.cm-cell--bought.is-unlit.cm-cell--gen::after {
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--hr-ok) 11%, transparent) 0 1px, transparent 1px 7px);
+}
+
+.cm-cell__n {
+  position: relative;
+  z-index: 1;
+  font-size: 0.7rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--night);
+  pointer-events: none;
+}
+
+.cm-cell--more .cm-cell__n,
+.cm-cell--bought.is-unlit .cm-cell__n {
+  color: color-mix(in srgb, var(--hr-ok) 75%, var(--ink));
+}
+
+.cm-cell.is-sel {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.cm-cell.is-now {
+  outline: 1.5px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* the power plants' line, between two cells, with its flag */
+.cm-plants {
+  position: absolute;
+  top: 2px;
+  height: calc(19px + var(--cm-h) + 4px);
+  width: 0;
+  border-left: 1.5px solid var(--ink-2);
+  pointer-events: none;
+}
+
+.cm-plants__text {
+  position: absolute;
+  top: -3px;
+  left: 6px;
+  white-space: nowrap;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.cm-plants--left .cm-plants__text {
+  left: auto;
+  right: 6px;
+}
+
+/* the hatch's key, after the plants' words: a swatch of the same hatch */
+.cm-plants__key {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: 12px;
+  font-weight: 500;
+}
+
+.cm-plants__swatch {
+  width: 14px;
+  height: 10px;
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hr-ok) 55%, transparent);
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--hr-ok) 45%, transparent) 0 1px, transparent 1px 4px);
+}
+
+/* why the search ends: a dashed mark after the last cell */
+.cm-end {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+  padding-left: 10px;
+  border-left: 1.5px dashed var(--border);
+  font-size: 0.76rem;
+  line-height: 1.2;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+.cm-end__line {
+  font-weight: 650;
+  color: var(--ink);
+}
+
+.cm-end__sub {
+  font-size: 0.72rem;
+}
+
+.cm-end--below {
+  display: block;
+  margin: 2px 0 0;
+  padding: 2px 0 2px 8px;
+  white-space: normal;
+}
+
+/* the brackets under the cells: what today, the budget and more money connect */
+.cm-brackets {
+  position: relative;
+  height: 25px;
+  margin-top: 5px;
+}
+
+.cm-br {
+  position: absolute;
+  top: 0;
+  height: 6px;
+  border: 1.5px solid;
+  border-top: 0;
+  border-radius: 0 0 2px 2px;
+}
+
+.cm-br--today {
+  border-color: color-mix(in srgb, var(--ink) 55%, transparent);
+}
+
+.cm-br--bought {
+  border-color: var(--hr-ok);
+}
+
+.cm-br--more {
+  border-color: color-mix(in srgb, var(--hr-ok) 40%, transparent);
+}
+
+.cm-br__label {
+  position: absolute;
+  top: 8px;
+  left: 0;
+  white-space: nowrap;
+  font-size: 0.76rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.cm-br--today .cm-br__label {
+  color: var(--ink);
+}
+
+.cm-br--bought .cm-br__label {
+  color: var(--hr-ok);
+}
+
+.cm-br--more .cm-br__label {
+  color: color-mix(in srgb, var(--hr-ok) 70%, var(--ink-2));
+  font-weight: 500;
+}
+
+/* time to power (backend/leadtimes.py): a quiet rule under the brackets, one segment per group of campuses that
+   wait for the same thing, a tick where each group starts, and the years in small tabular figures. No color of its
+   own: the years are ink, what they wait for is the second ink; only the flexible "sooner" takes the green. */
+.cm-ttp {
+  position: relative;
+  height: 17px;
+  margin-top: 1px;
+}
+
+.cm-tt {
+  position: absolute;
+  top: 0;
+  height: 17px;
+  border-top: 1px solid color-mix(in srgb, var(--ink-2) 30%, transparent);
+}
+
+.cm-tt::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: -3px;
+  height: 7px;
+  border-left: 1px solid color-mix(in srgb, var(--ink-2) 65%, transparent);
+}
+
+.cm-tt__label {
+  position: absolute;
+  top: 3px;
+  left: 0;
+  white-space: nowrap;
+  font-size: 0.7rem;
+  line-height: 1.2;
+  color: var(--ink-2);
+}
+
+.cm-tt__y {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: color-mix(in srgb, var(--ink) 88%, var(--ink-2));
+}
+
+.cm-end__ttp-g {
+  white-space: nowrap;
+}
+
+.cm-tt--generation .cm-tt__y,
+.cm-tt--line_doubled .cm-tt__y,
+.cm-tt--new_line .cm-tt__y {
+  color: color-mix(in srgb, var(--ink) 80%, var(--ink-2));
+}
+
+.cm-tt__f {
+  color: color-mix(in srgb, var(--hr-ok) 80%, var(--ink-2));
+}
+
+.cm-ttp__cap {
+  position: absolute;
+  top: 3px;
+  white-space: nowrap;
+  font-size: 0.68rem;
+  line-height: 1.2;
+  color: var(--ink-2);
+}
+
+.cm-ttp__cap-line {
+  font-weight: 650;
+  color: var(--ink);
+}
+
+.cm-end__ttp {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.7rem;
+  color: var(--ink-2);
+}
+
+/* ------------------------------------------------------------------ the controls */
+.st-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 24px;
+}
+
+.st-ctl {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+.st-ctl__k {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+.st-segs {
+  display: inline-flex;
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.st-segs__b {
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  padding: 0.34rem 0.75rem;
+  background: transparent;
+  color: var(--ink-2);
+  border: 0;
+  border-right: 1px solid var(--glass-edge);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.st-segs__b:last-child {
+  border-right: 0;
+}
+
+.st-segs__b:hover:not(:disabled) {
+  color: var(--ink);
+}
+
+.st-segs__b.is-on {
+  background: var(--glass-hi);
+  color: var(--ink);
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+
+.st-segs__b:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.st-bud input {
+  width: clamp(170px, 18vw, 290px);
+  margin: 0;
+  accent-color: var(--hr-ok);
+}
+
+.st-bud__v {
+  min-width: 7.8rem;
+  font-size: 0.98rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.st-controls .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.st-watch__icon {
+  width: 0;
+  height: 0;
+  border-left: 8px solid currentColor;
+  border-top: 5px solid transparent;
+  border-bottom: 5px solid transparent;
+}
+
+.st-watch__icon.is-pause {
+  width: 8px;
+  height: 10px;
+  border: 0;
+  border-left: 3px solid currentColor;
+  border-right: 3px solid currentColor;
+}
+
+.st-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 16px;
+  margin: -4px 0 0;
+  font-size: 0.74rem;
+  color: var(--ink-2);
+}
+
+.st-foot a {
+  color: var(--ink-2);
+}
+
+/* ------------------------------------------------------------------ over the map: its key */
+.st-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  padding: 6px 10px;
+  list-style: none;
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--radius);
+  font-size: 0.72rem;
+  color: var(--ink-2);
+}
+
+.st-key li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.st-key__m {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.st-key__m--today {
+  background: var(--ink);
+}
+
+.st-key__m--bought {
+  background: var(--hr-ok);
+}
+
+.st-key__m--more {
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--hr-ok) 60%, transparent);
+}
+
+.st-key__up {
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--hr-ok);
+}
+
+.st-key__block {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 1.5px solid var(--strain);
+}
+
+/* ------------------------------------------------------------------ the rail: tabs, the plan, folds */
+.st-tabs {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--glass-edge);
+}
+
+.st-tabs button {
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 10px 8px 9px;
+  background: none;
+  border: 0;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.st-tabs button:hover:not(:disabled) {
+  color: var(--ink);
+}
+
+.st-tabs button.is-on {
+  color: var(--ink);
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+
+.st-tabs button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.st-pane {
+  display: flex;
+  flex-direction: column;
+}
+
+.cp-head {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px 8px;
+}
+
+.st-h {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.st-gem {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  font-size: 0.76rem;
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+
+.st-gem .aib {
+  flex: none;
+}
+
+.cp-list {
+  list-style: none;
+  margin: 0;
+  padding: 2px 0 0;
+}
+
+.cp-row {
+  width: 100%;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: start;
+  padding: 9px 14px;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-top: 1px solid color-mix(in srgb, var(--glass-edge) 70%, transparent);
+  cursor: pointer;
+  transition: background-color 0.25s ease;
+}
+
+.cp-row:hover {
+  background: var(--glass-hi);
+}
+
+.cp-row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.cp-row.is-later {
+  opacity: 0.58;
+}
+
+.cp-row.is-later:hover {
+  opacity: 0.85;
+}
+
+.cp-row.is-now {
+  background: color-mix(in srgb, var(--hr-ok) 12%, transparent);
+  box-shadow: inset 2px 0 0 var(--hr-ok);
+}
+
+.cp-row.is-sel,
+.cp-row.is-sel:hover {
+  opacity: 1;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+.cp-badges {
+  display: flex;
+  gap: 3px;
+  padding-top: 1px;
+}
+
+.cp-n {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 0.68rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  transition:
+    background-color 0.3s ease,
+    color 0.3s ease;
+}
+
+.cp-n--today {
+  background: var(--ink);
+  color: var(--night);
+}
+
+.cp-n--bought {
+  background: var(--hr-ok);
+  color: var(--night);
+}
+
+.cp-n--unlit,
+.cp-n--more {
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--hr-ok) 60%, transparent);
+  color: color-mix(in srgb, var(--hr-ok) 80%, var(--ink));
+}
+
+.cp-main {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.cp-town {
+  font-size: 0.88rem;
+  font-weight: 650;
+  color: var(--ink);
+}
+
+.cp-town__sub {
+  font-weight: 400;
+  color: var(--ink-2);
+}
+
+.cp-what {
+  font-size: 0.78rem;
+  line-height: 1.35;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.cp-block {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 0.74rem;
+  line-height: 1.35;
+  color: var(--ink-2);
+}
+
+/* the amber ring the map draws on the line or transformer that stopped it */
+.cp-block::before {
+  content: '';
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 1.4px solid var(--strain);
+  transform: translateY(-1px);
+}
+
+.cp-cost {
+  text-align: right;
+  font-size: 0.9rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.cp-cum {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.7rem;
+  font-weight: 500;
+  text-align: right;
+  color: var(--ink-2);
+}
+
+.cp-cost--none {
+  font-weight: 500;
+  color: var(--ink-2);
+}
+
+.cp-budget {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 2px 12px;
+  padding: 7px 14px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--hr-ok);
+  border-top: 1.5px solid var(--hr-ok);
+  background: color-mix(in srgb, var(--hr-ok) 7%, transparent);
+}
+
+.cp-budget__rest {
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+
+.cp-end {
+  padding: 10px 14px 12px;
+  font-size: 0.76rem;
+  line-height: 1.4;
+  color: var(--ink-2);
+  border-top: 1px dashed var(--border);
+}
+
+.st-folds {
+  display: grid;
+  gap: 0;
+  margin-top: auto;
+  padding: 4px 14px 12px;
+}
+
+.st-fold {
+  padding: 8px 0 2px;
+  border-top: 1px solid var(--glass-edge);
+  font-size: 0.76rem;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+.st-fold summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.st-fold p {
+  margin: 6px 0 0;
+}
+
+.st-fold ul {
+  margin: 6px 0 4px;
+  padding-left: 1.1rem;
+}
+
+.st-fold a {
+  color: var(--ink-2);
+}
+
+.st-pane--sites {
+  gap: 10px;
+  padding: 12px;
+}
+
+.st-sbs__lead,
+.st-quiet {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+
+.st-sbs__lead strong {
+  color: var(--ink);
+}
+
+.st-pane--sites .st-fold {
+  padding-top: 8px;
+}
+
+.st-empty {
+  margin: 0;
+  padding: var(--space-4);
+  color: var(--ink-2);
+  font-size: 0.85rem;
+}
+
+/* notes, the Run card and the progress fill the rail (it is the surface) */
+.st-note,
+.st-run,
+.st-progress {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  font-size: 0.88rem;
+  line-height: 1.5;
+  overflow: auto;
+}
+
+.st-note p,
+.st-run p {
+  margin: 0;
+  color: var(--ink-2);
+}
+
+.st-note .btn,
+.st-run .btn {
+  justify-self: start;
+}
+
+.st-run .btn {
+  font-size: 0.95rem;
+  padding: 0.55rem 1.1rem;
+}
+
+.st-run__time {
+  font-size: 0.8rem;
+}
+
+.st-progress__time {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.st-progress__pts ol {
+  margin: 6px 0 0;
+  padding-left: 1.2rem;
+  display: grid;
+  gap: 4px;
+  font-size: 0.78rem;
+}
+
+.st-progress__pts li span {
+  display: block;
+  color: var(--ink-2);
+  font-size: 0.74rem;
+}
+
+.st-rail > .error-banner,
+.st-rail > .banner {
+  margin: var(--space-3);
+}
+
+/* ------------------------------------------------------------------ the selected campus / upgrade (card) */
+.st-card {
+  position: relative;
+  display: grid;
+  gap: 8px;
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--glass-edge);
+  border-left: 2px solid var(--accent);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+  font-size: 0.82rem;
+  line-height: 1.45;
+  animation: st-card-in 0.2s ease-out;
+}
+
+@keyframes st-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.st-card__x {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  font: inherit;
+  font-size: 1.2rem;
+  line-height: 1;
+  background: none;
+  border: 0;
+  color: var(--ink-2);
+  cursor: pointer;
+  padding: 4px;
+}
+
+.st-card__x:hover {
+  color: var(--ink);
+}
+
+.st-card__kicker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--ink-2);
+  padding-right: 1.5rem;
+}
+
+.st-card__h {
+  margin: 0;
+  font-size: 1.05rem;
+  line-height: 1.25;
+  font-weight: 700;
+}
+
+.st-card__more,
+.st-card__where,
+.st-card__meta,
+.st-card__hint {
+  color: var(--ink-2);
+  font-weight: 400;
+}
+
+.st-card__where {
+  margin: -4px 0 0;
+  font-size: 0.78rem;
+}
+
+.st-card__why,
+.st-card__fix,
+.st-card__budget {
+  margin: 0;
+}
+
+.st-card__parts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 5px;
+}
+
+.st-card__parts li {
+  display: grid;
+  gap: 1px;
+  padding-left: 8px;
+  border-left: 2px solid color-mix(in srgb, var(--hr-ok) 60%, transparent);
+}
+
+.st-card__part {
+  font-weight: 600;
+}
+
+.st-card__meta {
+  font-size: 0.74rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.st-card__meta strong {
+  color: var(--hr-ok);
+}
+
+.st-card__facts {
+  margin: 0;
+  display: grid;
+  gap: 5px;
+}
+
+.st-card__facts div {
+  display: grid;
+  grid-template-columns: 6.4rem 1fr;
+  gap: 8px;
+}
+
+.st-card__facts dt {
+  color: var(--ink-2);
+}
+
+.st-card__facts dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.st-card__try {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.st-card__try .btn {
+  padding: 0.25rem 0.65rem;
+  font-size: 0.78rem;
+}
+
+.st-card__hint {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 0.72rem;
+}
+
+.cc-sum {
+  margin: -2px 0 0;
+  font-size: 0.86rem;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.cc-note {
+  margin: 0;
+  color: var(--ink-2);
+}
+
+.cc-block {
+  display: grid;
+  gap: 6px;
+}
+
+.cc-k {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.cc-k__v {
+  font-weight: 700;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.cc-try {
+  display: grid;
+  gap: 6px;
+  padding-top: 2px;
+}
+
+.cc-try .btn {
+  justify-self: start;
+  padding: 0.35rem 0.8rem;
+  font-size: 0.82rem;
+}
+
+/* when it could connect (time to power): the years beside the heading, like "What it takes", then the sentence */
+.cc-ttp__why,
+.cc-ttp__alt {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.4;
+  color: var(--ink);
+}
+
+.cc-ttp__alt {
+  color: color-mix(in srgb, var(--hr-ok) 70%, var(--ink));
+}
+
+.cc-ttp .cc-how {
+  margin: 0;
+}
+
+.cc-ttp .cc-how a {
+  color: var(--ink-2);
+  text-underline-offset: 2px;
+}
+
+.cc-basis {
+  margin: 0;
+  font-size: 0.7rem;
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+
+/* ------------------------------------------------------------------ the site-by-site table (UpgradeTable.jsx) */
+.st-table {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--surface);
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.st-table__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 10px 12px 4px;
+  flex-wrap: wrap;
+}
+
+.st-seg {
+  display: inline-flex;
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.st-seg button {
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.2rem 0.6rem;
+  background: transparent;
+  border: 0;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.st-seg button + button {
+  border-left: 1px solid var(--glass-edge);
+}
+
+.st-seg button.is-on {
+  background: var(--glass-hi);
+  color: var(--ink);
+}
+
+.st-seg__n {
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
+  margin-left: 2px;
+}
+
+.st-ailine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  margin: 0;
+  padding: 0 12px 8px;
+  font-size: 0.75rem;
+  color: var(--ink-2);
+  border-bottom: 1px solid var(--glass-edge);
+}
+
+.st-ailine .st-how {
+  font-size: 0.75rem;
+}
+
+.st-table__scroll {
+  overflow: auto;
+}
+
+.st-t {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.st-t thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface);
+  padding: 7px 6px 6px;
+  text-align: left;
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--ink-2);
+  border-bottom: 1px solid var(--glass-edge);
+  line-height: 1.2;
+  vertical-align: bottom;
+}
+
+.st-t td,
+.st-t tbody th {
+  padding: 6px;
+  text-align: left;
+  vertical-align: top;
+  font-weight: 400;
+  border-bottom: 1px solid color-mix(in srgb, var(--glass-edge) 60%, transparent);
+}
+
+.st-t .st-t__num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.st-t__n {
+  color: var(--ink-2);
+  font-weight: 700;
+}
+
+.st-t__what {
+  min-width: 0;
+}
+
+.st-t__btn {
+  font: inherit;
+  font-weight: 600;
+  color: var(--ink);
+  background: none;
+  border: 0;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+}
+
+.st-t__btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+.st-t__more {
+  font-weight: 400;
+  color: var(--ink-2);
+}
+
+.st-t__sub {
+  display: block;
+  margin-top: 1px;
+  font-size: 0.7rem;
+  color: var(--ink-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.st-t__wp {
+  color: var(--strain);
+}
+
+.st-row {
+  cursor: pointer;
+  transition: background-color 0.25s ease;
+}
+
+.st-row:hover {
+  background: var(--glass-hi);
+}
+
+.st-row--built .st-t__n {
+  color: var(--hr-ok);
+}
+
+.st-row--over {
+  opacity: 0.42;
+}
+
+.st-row--sel,
+.st-row--sel:hover {
+  background: color-mix(in srgb, var(--accent) 13%, transparent);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+.st-row--rule td {
+  padding: 6px;
+  text-align: center;
+  font-size: 0.72rem;
+  color: var(--ink-2);
+  border-bottom: 1px dashed var(--border);
+  background: var(--glass-hi);
+}
+
+/* the rail is narrow: each table row becomes a small card, the name on the left and its figures stacked on the
+   right; the strain and who-found-it columns step aside (the line above the table says who) */
+@container st-rail (max-width: 560px) {
+  .st-t,
+  .st-t tbody {
+    display: block;
+  }
+
+  .st-t thead {
+    display: none;
+  }
+
+  .st-t tr.st-row {
+    display: grid;
+    grid-template-columns: 1.7rem minmax(0, 1fr) auto;
+    column-gap: 8px;
+    padding: 8px 4px;
+    border-bottom: 1px solid color-mix(in srgb, var(--glass-edge) 60%, transparent);
+  }
+
+  .st-t tr.st-row > * {
+    padding: 0;
+    border: 0;
+  }
+
+  .st-t tr.st-row > :nth-child(1) {
+    grid-column: 1;
+    grid-row: 1 / span 3;
+  }
+
+  .st-t tr.st-row > :nth-child(2) {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+  }
+
+  .st-t tr.st-row > :nth-child(3) {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .st-t tr.st-row > :nth-child(4) {
+    grid-column: 3;
+    grid-row: 2;
+  }
+
+  .st-t tr.st-row > :nth-child(6) {
+    grid-column: 3;
+    grid-row: 3;
+  }
+
+  .st-t tr.st-row > :nth-child(5),
+  .st-t tr.st-row > :nth-child(7),
+  .st-t .st-t__opt {
+    display: none;
+  }
+
+  .st-t tr.st-row .st-t__num .st-t__sub {
+    display: inline;
+    margin-left: 4px;
+  }
+
+  .st-t tr.st-row .st-t__num .st-t__opt {
+    display: none;
+  }
+
+  .st-t tr.st-row--rule,
+  .st-t tr.st-row--rule td {
+    display: block;
+  }
+}
+
+/* ------------------------------------------------------------------ phones: one column, the page scrolls */
+@media (max-width: 860px) {
+  .mc.mc--unlock {
+    position: relative;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'head'
+      'map'
+      'key'
+      'card'
+      'rail'
+      'credit';
+    padding-bottom: var(--gutter);
+  }
+
+  .mc.mc--unlock > .map {
+    grid-area: map;
+    height: 52vh;
+  }
+
+  .mc--unlock > .st-key {
+    grid-area: key;
+  }
+
+  .mc--unlock > .st-card {
+    grid-area: card;
+    scroll-margin-top: calc(var(--appbar-h) + 10px); /* a pick scrolls the card into view under the fixed bar */
+  }
+
+  .st-answer__main {
+    font-size: 1.6rem;
+  }
+
+  .st-controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .st-ctl {
+    display: grid;
+    gap: 4px;
+  }
+
+  .st-segs {
+    display: flex;
+  }
+
+  .st-segs__b {
+    flex: 1 1 0;
+    padding: 0.4rem 0.3rem;
+  }
+
+  .st-bud {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    display: grid;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .st-bud input {
+    width: 100%;
+  }
+
+  .st-bud__v {
+    min-width: 0;
+    text-align: right;
+  }
+
+  .st-controls .btn {
+    justify-content: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .st-card,
+  .cp-row,
+  .cp-n,
+  .cm-cell::before {
+    animation: none;
+    transition: none;
+  }
+}
+
+.cc-how {
+  font-size: 0.7rem;
+  line-height: 1.35;
+  color: var(--ink-2);
+  opacity: 0.85;
+}
+
+/* a rating the build step made up (the dataset gives none): said in small type wherever the line is named */
+.cc-est {
+  display: block;
+  font-size: 0.68rem;
+  line-height: 1.35;
+  color: color-mix(in srgb, var(--strain) 55%, var(--ink-2));
+}
+
+.cp-est {
+  font-size: 0.68rem;
+  color: color-mix(in srgb, var(--strain) 55%, var(--ink-2));
+  white-space: nowrap;
+}
+
+.cc-n1 {
+  display: block;
+  margin-top: 4px;
+}
+
+.cc-facts div {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1px;
+}
+
+/* ------------------------------------------------------------------ "How sure is this number?" (SureFold.jsx) */
+.st-sure {
+  margin: -4px 0 0;
+  font-size: 0.76rem;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+
+.st-sure summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  width: fit-content;
+  max-width: 100%;
+  cursor: pointer;
+  list-style: none;
+}
+
+.st-sure summary::-webkit-details-marker {
+  display: none;
+}
+
+.st-sure summary::before {
+  content: '';
+  align-self: center;
+  width: 0;
+  height: 0;
+  border-left: 5px solid currentColor;
+  border-top: 4px solid transparent;
+  border-bottom: 4px solid transparent;
+  transition: transform 0.15s;
+}
+
+.st-sure[open] summary::before {
+  transform: rotate(90deg);
+}
+
+.st-sure__q {
+  font-weight: 600;
+  color: var(--ink);
+  text-decoration: underline dotted color-mix(in srgb, var(--ink-2) 60%, transparent);
+  text-underline-offset: 3px;
+}
+
+.st-sure__hint {
+  font-variant-numeric: tabular-nums;
+}
+
+.st-sure__body {
+  display: grid;
+  gap: 8px;
+  max-width: 880px;
+  margin-top: 8px;
+  padding: 10px 12px 12px;
+  background: var(--surface);
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--radius);
+}
+
+.st-sure__body p {
+  margin: 0;
+}
+
+.st-sure__body strong {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.st-sure__scroll {
+  overflow-x: auto;
+}
+
+.st-sure__t {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.st-sure__t th,
+.st-sure__t td {
+  padding: 5px 8px;
+  text-align: right;
+  vertical-align: top;
+  border-bottom: 1px solid var(--glass-edge);
+}
+
+.st-sure__t thead th {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+.st-sure__t th[scope='row'],
+.st-sure__t thead th:first-child {
+  text-align: left;
+  padding-left: 0;
+}
+
+.st-sure__t tbody th {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.st-sure__t td {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.st-sure__t tr.is-shipped th,
+.st-sure__t tr.is-shipped td {
+  background: color-mix(in srgb, var(--hr-ok) 7%, transparent);
+}
+
+.st-sure__t tr.is-shipped th {
+  box-shadow: inset 2px 0 0 var(--hr-ok);
+  padding-left: 8px;
+}
+
+.st-sure__d {
+  display: block;
+  margin-top: 1px;
+  font-size: 0.68rem;
+  font-weight: 400;
+  line-height: 1.35;
+  color: var(--ink-2);
+  white-space: normal;
+}
+
+/* a case that ran out of time: said plainly, in the strain tone, never read as a smaller answer */
+.st-sure__late {
+  color: color-mix(in srgb, var(--strain) 55%, var(--ink-2));
+}
+
+.st-sure__foot,
+.st-sure__n1 {
+  font-size: 0.7rem;
+}
+
+.st-sure__wait {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+
+.st-sure__wait p {
+  margin: 0;
+}
+
+/* a phone: each case's name and what it assumes on a line of its own, its three figures under the column heads */
+@media (max-width: 560px) {
+  .st-sure__t,
+  .st-sure__t thead,
+  .st-sure__t tbody {
+    display: block;
+  }
+
+  .st-sure__t tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 3.4rem 5.6rem 4.8rem;
+    align-items: start;
+    border-bottom: 1px solid var(--glass-edge);
+  }
+
+  .st-sure__t th,
+  .st-sure__t td {
+    padding: 4px 4px;
+    border-bottom: 0;
+  }
+
+  .st-sure__t tbody th[scope='row'] {
+    grid-column: 1 / -1;
+    padding: 6px 4px 0 0;
+  }
+
+  .st-sure__t tr.is-shipped th {
+    padding-left: 8px;
+  }
+
+  .st-sure__t tbody td:first-of-type {
+    grid-column: 2;
+  }
+
+  .st-sure__t thead th:first-child {
+    visibility: hidden;
+  }
+}
+
+.cc-facts dt {
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+/* Room held for the answer's longest usual form (two lines of the headline, one of the line under it), so the map
+   doesn't jump when the budget changes the sentence (the headline gains a clause once the plants fall short). */
+@media (min-width: 861px) {
+  .st-answer:not(.st-answer--plain) {
+    align-content: start;
+    min-height: calc(2 * 1.04 * clamp(1.55rem, 2.3vw, 2.3rem) + 6px + 1.4 * 0.92rem);
+  }
+}
+
+.cc:focus {
+  outline: none;
+}
+
+.cc:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.cc-again {
+  font-weight: 500;
+  color: var(--ink-2);
+}
+
+/* ------------------------------------------------------------------ Gemini tries to beat the plan (GeminiChallenge.jsx)
+   A quiet block under the plan's title: the Gemini blue (the accent) on its left edge only while Gemini's plan was
+   verified; a loss or an unavailable Gemini reads in plain ink. Showing Gemini's plan dims the engine's list and
+   outlines Gemini's new sites in the accent on the meter and the map. */
+.gc {
+  display: grid;
+  gap: 8px;
+  padding: 9px 11px;
+  border: 1px solid var(--glass-edge);
+  border-left: 2px solid var(--accent);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--accent) 5%, transparent);
+}
+
+.gc--lost,
+.gc--not_configured,
+.gc--offline,
+.gc--error {
+  border-left-color: var(--border);
+  background: none;
+}
+
+/* the challenge still running (the study never waits for it): a thin line sweeps under the sentence */
+.gc--pending {
+  position: relative;
+  overflow: hidden;
+  background: none;
+}
+
+.gc__working {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent) 70%, transparent), transparent);
+  background-size: 40% 100%;
+  background-repeat: no-repeat;
+  animation: gc-sweep 1.6s linear infinite;
+}
+
+@keyframes gc-sweep {
+  from {
+    background-position: -40% 0;
+  }
+  to {
+    background-position: 140% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gc__working {
+    animation: none;
+    background: color-mix(in srgb, var(--accent) 35%, transparent);
+  }
+}
+
+.gc--quiet {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 0.76rem;
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+
+.gc__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+.gc__line .aib {
+  flex: none;
+}
+
+.gc__text {
+  flex: 1 1 15rem;
+  min-width: 0;
+}
+
+.gc__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.gc__btn {
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 5px 10px;
+  border: 1px solid color-mix(in srgb, var(--accent) 60%, transparent);
+  border-radius: 6px;
+  background: none;
+  color: var(--accent);
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.gc__btn:hover {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+.gc__btn.is-on {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.gc__btn--quiet {
+  border-color: var(--glass-edge);
+  color: var(--ink-2);
+}
+
+.gc__btn--quiet:hover {
+  color: var(--ink);
+  background: var(--glass-hi);
+}
+
+.gc__btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.gc__plan {
+  display: grid;
+  gap: 6px;
+  font-size: 0.76rem;
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+
+.gc__plan-h {
+  margin: 0;
+  color: var(--ink);
+}
+
+.gc__moves {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+}
+
+.gc__new {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 5px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px var(--accent);
+  vertical-align: -1px;
+}
+
+.gc__ups {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gc__ups li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.gc__up-name {
+  overflow: hidden;
+  color: var(--ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gc__up-cost {
+  color: var(--ink);
+}
+
+.gc__trace {
+  padding-top: 8px;
+  border-top: 1px solid var(--glass-edge);
+}
+
+.st-pane.is-gem .cp-list {
+  opacity: 0.5;
+  transition: opacity 0.25s ease;
+}
+
+/* the meter while it shows Gemini's plan */
+.cm-gem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin: 0 0 6px;
+  font-size: 0.76rem;
+  color: var(--ink-2);
+}
+
+.cm-gem__tag {
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.cm-gem__key {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cm-gem__swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.cm-cell--gem {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* the map: Gemini's new sites ringed in the accent; the key names it */
+.cl-camp__gem {
+  fill: none;
+  stroke: var(--accent);
+  pointer-events: none;
+}
+
+.st-key__m--gem {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}

@@ -1,0 +1,36 @@
+node_modules/
+dist/
+venv/
+__pycache__/
+*.pyc
+.env
+.env.*
+!.env.example
+*.db
+server.log
+server.log.*
+frontend.log
+check-server.log
+check-preview.log
+check-app.log*
+scratch/
+
+# raw public data pulled by backend/demo/build_grid.py (the built JSON is committed, the sources are not)
+backend/demo/raw/
+
+# parallel agents' throwaway servers
+backend/scratch-*.log
+backend/scratch-*.out
+scratch_*.db
+backend/scratch_*.db
+backend/.voice_cache/
+
+# GridLock source documents (public filings; the build reads them from here, the extracted data is committed)
+backend/demo/gridlock/sources/
+backend/demo/gridlock/raw/
+# Gemini answers cached on disk (llm.py): runtime state, never committed
+backend/.ai_cache.json
+backend/.ai_cache.json.tmp
+# the verification ledger (llm.py note_check): runtime state, never committed
+backend/.ai_ledger.json
+backend/.ai_ledger.json.*.tmp

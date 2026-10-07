@@ -1,0 +1,1609 @@
+/* Overload — a quiet night map where color means trouble. Substations are small pale lights,
+   lines are faint; amber = a line near its limit, red = over it, black = no power. The interface
+   accent is one clear blue. Components never hardcode a color: everything reads these tokens. */
+:root {
+  --font: 'Archivo Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  /* night map */
+  --night: #050a14;
+  --land: #0b1422;
+  --coast: #22324a;
+  --label: #7f93ae;
+  /* meaning */
+  --lit: #d6e2f1; /* a substation with power: pale and quiet */
+  --accent: #5ab4ff; /* the one interface accent: buttons, selection, focus */
+  --sodium: var(--accent); /* legacy name used by feature CSS: same as the accent */
+  --current: #a9d4ff; /* electricity moving on a line: pale, not a highlight */
+  --line: #7f98bd; /* a calm line */
+  --strain: #ffb03a; /* a line near its limit */
+  --overload: #ff3d5e; /* a line past its limit */
+  --tripped: #7a2a36; /* a line that has tripped */
+  --blackout: #000000;
+  --hr-ok: #3fd68a;
+  --hr-mid: #ffc94a;
+  --hr-low: #ff5a6e;
+
+  /* chrome */
+  --ink: #e6edf7;
+  --ink-2: #9aabc4;
+  --glass: rgba(9, 16, 28, 0.78);
+  --glass-edge: rgba(150, 190, 240, 0.16);
+  --glass-hi: rgba(150, 190, 240, 0.08);
+
+  /* the UI kit's names (ui.jsx) mapped onto the palette */
+  --bg: var(--night);
+  --surface: #0e1829;
+  --text: var(--ink);
+  --muted: var(--ink-2);
+  --border: #4a5d79; /* ≥ 3:1 against the surface (WCAG 1.4.11) */
+  --accent-text: #041322;
+  --danger: #ff6b81;
+  --warn-bg: rgba(255, 61, 94, 0.16);
+  --warn-text: #ffb3c0;
+
+  --radius: 8px;
+  --radius-lg: 12px;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.875rem;
+  --space-4: 1.25rem;
+  --space-5: 2rem;
+  --gutter: 16px;
+  --left-w: 330px;
+  --right-w: 340px;
+
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--ink);
+  background: var(--night);
+  color-scheme: dark;
+  font-variant-numeric: tabular-nums;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--night);
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+:focus-visible {
+  outline: 2px solid var(--sodium);
+  outline-offset: 2px;
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.1;
+  margin: 0;
+}
+
+p {
+  margin: 0;
+}
+
+a {
+  color: var(--current);
+}
+
+.stack {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.row {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.muted {
+  color: var(--ink-2);
+}
+
+/* ------------------------------------------------------------------ UI kit (ui.jsx) */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--radius);
+  padding: var(--space-4);
+}
+
+.btn {
+  font: inherit;
+  font-weight: 600;
+  padding: 0.45rem 0.9rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--sodium);
+  background: var(--sodium);
+  color: var(--accent-text);
+  cursor: pointer;
+}
+
+.btn:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn[aria-busy='true'] {
+  cursor: wait;
+}
+
+.btn--secondary {
+  background: var(--glass-hi);
+  color: var(--ink);
+  border-color: var(--glass-edge);
+}
+
+.btn--secondary[aria-pressed='true'] {
+  border-color: var(--sodium);
+  color: var(--sodium);
+}
+
+.btn--danger {
+  background: transparent;
+  color: var(--danger);
+  border-color: var(--glass-edge);
+}
+
+.field {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.field > label {
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+
+.field input,
+.field textarea,
+.field select {
+  font: inherit;
+  padding: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  width: 100%;
+}
+
+/* every dropdown's open list stays dark: a transparent select or option lets some browsers (Brave on
+   Windows) draw the list white under the pale text */
+select option,
+select optgroup {
+  background-color: var(--surface);
+  color: var(--ink);
+}
+
+.field input[type='range'] {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  accent-color: var(--sodium);
+}
+
+.field .hint {
+  color: var(--ink-2);
+  font-size: 0.8125rem;
+}
+
+.badge {
+  display: inline-block;
+  padding: 0 var(--space-2);
+  border-radius: 999px;
+  border: 1px solid var(--glass-edge);
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+
+.badge--warn {
+  background: var(--warn-bg);
+  color: var(--warn-text);
+  border-color: transparent;
+}
+
+.empty {
+  padding: var(--space-4) var(--space-3);
+  border: 1px dashed var(--glass-edge);
+  border-radius: var(--radius);
+  color: var(--ink-2);
+  font-size: 0.875rem;
+}
+
+.empty strong {
+  color: var(--ink);
+}
+
+.banner--error {
+  border: 1px solid var(--danger);
+  border-radius: var(--radius);
+  padding: var(--space-2) var(--space-3);
+  color: var(--danger);
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  align-items: center;
+  font-size: 0.875rem;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+/* ------------------------------------------------------------------ mission control layout */
+.mc {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+}
+
+.mc-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+.mc-top {
+  position: absolute;
+  top: var(--gutter);
+  left: var(--gutter);
+  right: var(--gutter);
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-4);
+  pointer-events: none;
+}
+
+.mc-top > * {
+  pointer-events: auto;
+}
+
+.mc-title {
+  max-width: 26rem;
+  text-shadow: 0 1px 12px var(--night);
+}
+
+.wordmark {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  font-stretch: 112%;
+  letter-spacing: 0.04em;
+  color: var(--sodium);
+}
+
+/* the headline is the question itself, set tall and narrow like a power-station placard */
+.hook {
+  margin-top: 0.2rem;
+  font-size: clamp(1.5rem, 2.4vw, 2.125rem);
+  line-height: 1.02;
+  font-weight: 800;
+  font-stretch: 68%;
+  color: var(--ink);
+}
+
+/* opaque on purpose: a backdrop blur over the animated map costs ~15 fps (measured 37-46 vs 59 fps) */
+.glass {
+  position: absolute;
+  background: var(--surface);
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.45);
+}
+
+.mc-left {
+  top: 150px;
+  left: var(--gutter);
+  width: var(--left-w);
+  max-height: calc(100vh - 150px - 128px);
+  overflow: auto;
+  display: grid;
+  grid-template-rows: auto 1fr;
+}
+
+.mc-right {
+  top: 150px;
+  right: var(--gutter);
+  width: var(--right-w);
+  max-height: calc(100vh - 150px - 128px);
+  overflow: auto;
+}
+
+.mc-bottom {
+  left: var(--gutter);
+  right: var(--gutter);
+  bottom: 38px;
+  padding: var(--space-3) var(--space-4);
+}
+
+.mc-credit {
+  position: absolute;
+  left: var(--gutter);
+  right: var(--gutter);
+  bottom: 8px;
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  font-size: 0.75rem;
+  color: var(--ink-2);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.mc-credit .credit {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mc-credit .byline {
+  flex: none;
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.mc-credit .byline:hover,
+.mc-credit .byline:focus-visible {
+  text-decoration: underline;
+}
+
+.pill {
+  border: 1px solid var(--glass-edge);
+  background: var(--glass);
+  border-radius: 999px;
+  padding: 0.1rem 0.6rem;
+  color: var(--ink);
+}
+
+.panel-body {
+  padding: var(--space-4);
+  font-size: 0.9rem;
+}
+
+.panel-h {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+
+/* mode switcher: the scenario you're building */
+.modes {
+  display: flex;
+  flex-wrap: wrap; /* five modes: a second row when the panel is narrow, never clipped */
+  gap: 2px;
+  padding: var(--space-2) var(--space-2) 0;
+  border-bottom: 1px solid var(--glass-edge);
+}
+
+.mode {
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  flex: 1 1 auto;
+  white-space: nowrap;
+  padding: 0.55rem 0.3rem 0.6rem;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.mode:hover {
+  color: var(--ink);
+}
+
+.mode--on {
+  color: var(--sodium);
+  border-bottom-color: var(--sodium);
+}
+
+/* the scenario bar: every ingredient in the case, each removable, then the time of day and Start over.
+   Two boxes on a wrapping row:
+   - the case (label + pieces) takes its natural width and wraps its pieces inside itself;
+   - the time of day + Start over are one unit that never breaks apart or stacks (flex: none, nowrap): it sits at
+     the right end of the case's row when both fit, and otherwise moves, whole, to a row of its own, right-aligned.
+   So Start over is never alone on the y axis and a growing case never pushes the times under it. */
+.scenario-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: 0.35rem 0.4rem 0.35rem 0.8rem;
+  background: var(--surface);
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--radius-lg);
+}
+
+.scenario-bar__label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+
+.scenario-bar__empty {
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+}
+
+.scenario-bar__pieces {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.piece {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.12rem 0.2rem 0.12rem 0.6rem;
+  border: 1px solid var(--glass-edge);
+  background: var(--glass-hi);
+  border-radius: 999px;
+  font-size: 0.8125rem;
+}
+
+.piece__x {
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1;
+  padding: 0.1rem 0.35rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.piece__x:hover {
+  color: var(--ink);
+  background: var(--glass-edge);
+}
+
+.scenario-bar__reset {
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  padding: 0.3rem 0.75rem;
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.scenario-bar__reset:hover:not(:disabled) {
+  border-color: var(--overload);
+}
+
+.scenario-bar__reset:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* the case: the label, then the pieces (or "Nothing added yet."). Its natural width decides whether the unit fits
+   beside it; on a row of its own it fills the row, its pieces wrap inside it, and a piece longer than the row ends
+   in "…" (the full text is the piece's title). */
+.scenario-bar__case {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.scenario-bar__label,
+.scenario-bar__empty {
+  flex: none;
+  white-space: nowrap;
+}
+.scenario-bar__pieces {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.scenario-bar__pieces .piece {
+  min-width: 0;
+  max-width: 100%;
+}
+.scenario-bar__pieces .piece > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.scenario-bar__pieces .piece__x {
+  flex: none;
+}
+/* the unit: the time of day and Start over, never apart and never stacked */
+.scenario-bar__end {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: var(--space-2);
+  margin-left: auto;
+  white-space: nowrap;
+}
+/* the hours speak for themselves; screen readers keep the label */
+.scenario-bar .heat--compact .heat__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* on the map the strip fills the space between the title and the right panel (so the unit holds still at its right
+   end as the case grows), and the title keeps a fixed column (24rem: the hook in two lines and the whole pitch above
+   the left panel); it gives way only when the window is too narrow for the unit, never because the case grew */
+@media (min-width: 861px) {
+  .mc-title {
+    flex: 0 1 24rem;
+  }
+  .scenario-bar {
+    flex: 1 1 0;
+  }
+}
+
+/* #/preview/<feature>: a feature's own Preview.jsx over the live map (for building and checking) */
+.preview-host {
+  top: 80px;
+  left: calc(var(--left-w) + var(--gutter) * 2);
+  right: calc(var(--right-w) + var(--gutter) * 2);
+  bottom: 120px;
+  overflow: auto;
+  padding: var(--space-4);
+  z-index: 5;
+}
+
+.preview-host__bar {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: var(--space-3);
+}
+
+/* ------------------------------------------------------------------ campus panel */
+.dc-chip {
+  display: grid;
+  gap: 0.1rem;
+  border: 1px dashed var(--sodium);
+  border-radius: var(--radius);
+  padding: var(--space-2) var(--space-3);
+  cursor: grab;
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+}
+
+.dc-chip__mw {
+  font-size: 1.5rem;
+  font-weight: 800;
+  font-stretch: 72%;
+  color: var(--sodium);
+}
+
+.dc-chip__hint {
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+}
+
+.chips {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.chips > li {
+  display: flex;
+}
+
+.chips > li > .btn:not(:only-child):first-child {
+  border-radius: var(--radius) 0 0 var(--radius);
+}
+
+.chips > li > .btn:not(:only-child):last-child {
+  border-radius: 0 var(--radius) var(--radius) 0;
+  border-left: 0;
+}
+
+.site-result {
+  gap: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--glass-edge);
+}
+
+.over-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.8125rem;
+}
+
+.over-list > li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.verdict {
+  font-weight: 700;
+}
+
+.verdict--bad {
+  color: var(--overload);
+}
+
+.verdict--ok {
+  color: var(--hr-ok);
+}
+
+.legend ul {
+  list-style: none;
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-1);
+  font-size: 0.8125rem;
+}
+
+.swatch {
+  display: inline-block;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  vertical-align: -0.05rem;
+}
+
+.swatch--ok {
+  background: var(--hr-ok);
+}
+
+.swatch--mid {
+  background: var(--hr-mid);
+}
+
+.swatch--low {
+  background: var(--hr-low);
+}
+
+/* ------------------------------------------------------------------ impact column */
+.counter {
+  display: grid;
+  gap: 0.15rem;
+}
+
+/* the one loud element: homes without power */
+.counter__n {
+  font-size: clamp(3rem, 5.2vw, 4.5rem);
+  line-height: 0.9;
+  font-weight: 800;
+  font-stretch: 62%;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+}
+
+.counter__n--dark {
+  color: var(--overload);
+  text-shadow: 0 0 24px rgba(255, 61, 94, 0.35);
+}
+
+.counter__label {
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+}
+
+.map-legend {
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+}
+
+/* ------------------------------------------------------------------ timeline */
+.timeline {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-4);
+  align-items: center;
+}
+
+.timeline__cta {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.timeline__cta .btn:first-child {
+  font-size: 1rem;
+  padding: 0.6rem 1.2rem;
+}
+
+.timeline__track {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.timeline__hint,
+.timeline__now {
+  font-size: 0.875rem;
+  color: var(--ink-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.timeline__now strong {
+  color: var(--ink);
+}
+
+.ticks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  gap: 3px;
+}
+
+.ticks > li {
+  flex: 1;
+}
+
+.tick {
+  display: block;
+  width: 100%;
+  height: 10px;
+  border: 0;
+  border-radius: 2px;
+  background: var(--glass-edge);
+  cursor: pointer;
+  padding: 0;
+}
+
+.tick--past {
+  background: var(--tripped);
+}
+
+.tick--now {
+  background: var(--overload);
+  box-shadow: 0 0 10px rgba(255, 61, 94, 0.6);
+}
+
+/* the continuous cascade bar: a smooth fill plus a clickable mark per step */
+.flowbar {
+  position: relative;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--glass-edge);
+  margin: 2px 6px;
+}
+
+.flowbar__fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--tripped), var(--overload));
+  box-shadow: 0 0 12px rgba(255, 61, 94, 0.45);
+  transition-property: width;
+  transition-timing-function: linear;
+}
+
+.flowbar__marks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.flowbar__marks > li {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.mark {
+  display: block;
+  width: 12px;
+  height: 12px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid var(--night);
+  background: var(--ink-2);
+  cursor: pointer;
+}
+
+.mark--past {
+  background: var(--overload);
+}
+
+.mark--now {
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(255, 61, 94, 0.5);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flowbar__fill {
+    transition: none !important;
+  }
+}
+
+/* the ticks are the visible scrubber; the range input keeps it keyboard- and test-operable */
+.timeline__range {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--overload);
+  height: 6px;
+}
+
+/* ------------------------------------------------------------------ map */
+.map {
+  position: absolute;
+  inset: 0;
+  background: var(--night);
+}
+
+/* "Run the cascade" beside the dropped data center: shell/cue.css (the breaker button and the cue that carries it) */
+
+.map--tool .map-svg {
+  cursor: inherit;
+}
+
+.map-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+}
+
+/* map controls: zoom in / out / back to all of Florida — one opaque bar (the grid never shows through it),
+   its three buttons side by side and never wrapping, so they can't run into each other at any width */
+.map-controls {
+  position: absolute;
+  right: calc(var(--right-w) + var(--gutter) * 2);
+  bottom: 128px;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+  overflow: hidden;
+}
+
+.map-ctl {
+  flex: none;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1;
+  min-width: 2.1rem;
+  height: 2.1rem;
+  padding: 0 0.6rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.map-ctl + .map-ctl {
+  border-left: 1px solid var(--glass-edge);
+}
+
+.map-ctl--text {
+  font-size: 0.8125rem;
+}
+
+.map-ctl:hover:not(:disabled) {
+  background: var(--glass-hi);
+}
+
+.map-ctl:focus-visible {
+  outline-offset: -3px; /* inside the bar, which clips its edges */
+}
+
+.map-ctl:disabled {
+  color: var(--ink-2);
+  cursor: default;
+}
+
+.map-ctl:disabled:not(.map-ctl--text) {
+  opacity: 0.55;
+}
+
+/* dragging the map: the hand closes */
+.map--panning,
+.map--panning .map-svg {
+  cursor: grabbing;
+}
+
+.map-sea {
+  fill: var(--night);
+}
+
+.map-land {
+  fill: var(--land);
+  stroke: var(--coast);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.map-lake {
+  fill: var(--night);
+  stroke: var(--coast);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.map-city {
+  fill: var(--label);
+  font-family: var(--font);
+  font-weight: 500;
+  pointer-events: none;
+}
+
+.map-cam--ease {
+  transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.ln {
+  vector-effect: non-scaling-stroke;
+  stroke-linecap: round;
+}
+
+.kv-lo {
+  stroke-width: 0.7;
+}
+
+.kv-hi {
+  stroke-width: 1.4;
+}
+
+.ln--calm {
+  stroke: var(--line);
+  stroke-opacity: 0.28;
+}
+
+.ln--warm {
+  stroke: var(--line);
+  stroke-opacity: 0.6;
+}
+
+.ln--hot {
+  stroke: var(--strain);
+  stroke-width: 2;
+}
+
+.ln--over {
+  stroke: var(--overload);
+  stroke-width: 3;
+  filter: drop-shadow(0 0 4px var(--overload));
+  animation: over-throb 1.1s ease-in-out infinite alternate;
+}
+
+/* a line trips: a white flash, then it goes dead and dashed */
+.ln--tripped {
+  stroke: var(--tripped);
+  stroke-width: 2;
+  stroke-dasharray: 3 3;
+  animation: trip-flash 0.7s ease-out;
+}
+
+@keyframes over-throb {
+  from {
+    stroke-opacity: 1;
+  }
+  to {
+    stroke-opacity: 0.55;
+  }
+}
+
+@keyframes trip-flash {
+  from {
+    stroke: #ffffff;
+    stroke-width: 5;
+    stroke-dasharray: none;
+  }
+  to {
+    stroke: var(--tripped);
+    stroke-width: 2;
+  }
+}
+
+.map-svg--headroom .ln {
+  stroke-opacity: 0.1;
+}
+
+/* substations are the lights of the towns they serve */
+.light-core {
+  stop-color: var(--lit);
+  stop-opacity: 0.1;
+}
+
+.light-edge {
+  stop-color: var(--lit);
+  stop-opacity: 0;
+}
+
+.halo {
+  transition: opacity 0.8s ease;
+}
+
+.halo.sub--dark {
+  opacity: 0;
+}
+
+.halo.sub--dim {
+  opacity: 0.25;
+}
+
+.map-svg--headroom .halo {
+  opacity: 0;
+}
+
+.sub {
+  fill: var(--lit);
+  fill-opacity: 0.55;
+  transition: fill 0.8s ease, fill-opacity 0.8s ease;
+}
+
+.sub--dim {
+  fill: var(--strain);
+  fill-opacity: 0.5;
+}
+
+.sub--dark {
+  fill: var(--blackout);
+  fill-opacity: 1;
+  stroke: #3a1a22;
+  stroke-width: 0.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.sub--hr-ok {
+  fill: var(--hr-ok);
+}
+
+.sub--hr-mid {
+  fill: var(--hr-mid);
+}
+
+.sub--hr-low {
+  fill: var(--hr-low);
+  fill-opacity: 0.7;
+}
+
+.blackout-core {
+  stop-color: var(--blackout);
+  stop-opacity: 0.9;
+}
+
+.blackout-edge {
+  stop-color: var(--blackout);
+  stop-opacity: 0;
+}
+
+.blackout circle {
+  animation: fade-in 0.9s ease-out;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* smooth destruction (shell/CascadeFX): each failure scheduled once, timed inside its step */
+.fx-trip {
+  stroke: #ffffff;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  opacity: 0;
+  animation: fx-trip 750ms ease-out both;
+}
+
+.fx-dark {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: fx-dark 900ms ease-in both;
+}
+
+.fx-flicker {
+  fill: var(--lit);
+  opacity: 0;
+  animation: fx-flicker 420ms linear both;
+}
+
+@keyframes fx-trip {
+  0% {
+    opacity: 1;
+    stroke: #ffffff;
+    stroke-width: 6px;
+  }
+  35% {
+    opacity: 1;
+    stroke: var(--overload);
+    stroke-width: 4px;
+  }
+  100% {
+    opacity: 0;
+    stroke: var(--tripped);
+    stroke-width: 2px;
+  }
+}
+
+@keyframes fx-dark {
+  from {
+    opacity: 0;
+    transform: scale(0.25);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* a light flickering out */
+@keyframes fx-flicker {
+  0% {
+    opacity: 0.95;
+  }
+  20% {
+    opacity: 0.15;
+  }
+  40% {
+    opacity: 0.8;
+  }
+  65% {
+    opacity: 0.1;
+  }
+  80% {
+    opacity: 0.45;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fx {
+    display: none;
+  }
+}
+
+/* the data centers: white, larger than any light, pulsing — nothing else on the map looks like them */
+.site-dot {
+  fill: #ffffff;
+}
+
+.site-ring {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: site-pulse 1.6s ease-out infinite;
+}
+
+.site:not(.site--primary) .site-ring {
+  stroke-opacity: 0.6;
+}
+
+@keyframes site-pulse {
+  from {
+    transform: scale(0.5);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+
+/* the connect pulse (GridMap ConnectPulse): click point → substation. Quick, white, quiet. */
+.tap-origin {
+  fill: none;
+  stroke: #ffffff;
+  stroke-opacity: 0.5;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: tap-origin 0.45s ease-out forwards;
+}
+
+.tap-beam {
+  stroke: #ffffff;
+  stroke-opacity: 0.55;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: tap-beam 0.5s ease-out forwards;
+}
+
+.tap-spark {
+  fill: #ffffff;
+  animation: tap-spark 0.25s ease-in forwards;
+}
+
+.tap-burst {
+  fill: none;
+  stroke: #ffffff;
+  stroke-opacity: 0.6;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: tap-burst 0.35s ease-out 0.22s forwards;
+}
+
+@keyframes tap-origin {
+  from {
+    transform: scale(0.4);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.1);
+    opacity: 0;
+  }
+}
+
+@keyframes tap-beam {
+  0% {
+    stroke-dashoffset: 1;
+    opacity: 1;
+  }
+  45% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+
+@keyframes tap-spark {
+  from {
+    transform: translate(0, 0);
+    opacity: 0.9;
+  }
+  to {
+    transform: translate(var(--dx), var(--dy));
+    opacity: 0;
+  }
+}
+
+@keyframes tap-burst {
+  from {
+    transform: scale(0.3);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tap {
+    display: none;
+  }
+
+  .site-ring,
+  .ln--over,
+  .ln--tripped,
+  .blackout circle {
+    animation: none;
+  }
+
+  .map-cam--ease,
+  .sub,
+  .halo {
+    transition: none;
+  }
+}
+
+/* ------------------------------------------------------------------ narrower screens */
+@media (max-width: 1100px) {
+  :root {
+    --left-w: 290px;
+    --right-w: 290px;
+  }
+
+  .hook {
+    font-size: 1.4rem;
+  }
+}
+
+/* phones: map on top, panels stacked below */
+@media (max-width: 860px) {
+  .mc {
+    position: static;
+    overflow: visible;
+    display: grid;
+    gap: var(--space-3);
+    padding: var(--gutter);
+  }
+
+  .mc .map {
+    position: relative;
+    height: 62vh;
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    order: 1;
+  }
+
+  .mc-top {
+    position: static;
+    flex-direction: column;
+    order: 0;
+  }
+
+  .glass {
+    position: static;
+    width: auto;
+    max-height: none;
+  }
+
+  .mc-left {
+    order: 2;
+  }
+
+  .mc-bottom {
+    order: 3;
+  }
+
+  .mc-right {
+    order: 4;
+  }
+
+  .mc-credit {
+    position: static;
+    order: 5;
+    white-space: normal;
+    flex-wrap: wrap;
+  }
+
+  .timeline {
+    grid-template-columns: 1fr;
+  }
+
+  .map-controls {
+    right: var(--space-2);
+    bottom: var(--space-2);
+  }
+}
+
+/* time of day you can see (App sets .mc--night / --morning / --peak / --heat from the load level) */
+.mc--night .ln--calm {
+  stroke-opacity: 0.12;
+}
+
+.mc--night .sub {
+  fill-opacity: 0.35;
+}
+
+.mc--morning .ln--calm {
+  stroke-opacity: 0.2;
+}
+
+.mc--heat .ln--calm {
+  stroke: #d9a15e;
+  stroke-opacity: 0.4;
+}
+
+.mc--heat .ln--warm {
+  stroke: var(--strain);
+  stroke-opacity: 0.8;
+}
+
+.mc--heat .sub {
+  fill: #ffd9a8;
+}
+
+.ln--calm,
+.ln--warm,
+.sub {
+  transition: stroke 1.2s ease, stroke-opacity 1.2s ease, fill 1.2s ease, fill-opacity 1.2s ease;
+}
+
+/* real Florida proposals (CampusPanel) */
+.real__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.real__list > li {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+}
+
+.real__pick {
+  flex: 1;
+  display: grid;
+  text-align: left;
+  font: inherit;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--radius);
+  background: var(--glass-hi);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.real__pick:hover {
+  border-color: var(--accent);
+}
+
+.real__name {
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+
+.real__meta,
+.real__note {
+  font-size: 0.75rem;
+  color: var(--ink-2);
+}
+
+.real__src {
+  align-self: center;
+  font-size: 0.75rem;
+  padding: 0 0.3rem;
+}
+
+/* Build plans (GridLock) as its own page at #/plans, and the header link to it */
+.plans-page {
+  height: 100dvh;
+  background: var(--bg);
+}
+
+.plans-link {
+  display: block;
+  margin-top: var(--space-2);
+  font-size: 0.8125rem;
+  color: var(--accent);
+  text-align: right;
+}
+
+/* ================================================================== incident room: the map look
+   (look track: shell/CascadeFX, shell/bomb.css). Near-monochrome and quiet, so color only means trouble:
+   calm lines a faint blue-gray, lights small and pale gray, a strained line a hairline of amber, an
+   overloaded line plain red (no glow, no throb), a tripped line dashed dim red, and the areas that lose
+   power cross-hatched red (CascadeFX's <pattern id="bx-hatch">, the same hatch the replay lays down).
+   A slightly darker vignette. Scoped to the main app (.mc); the time-of-day moods keep their order. */
+.mc {
+  --lit: #c3cad5;
+  --line: #8796ab;
+}
+
+.mc .ln--calm {
+  stroke-opacity: 0.14;
+}
+
+.mc.mc--night .ln--calm {
+  stroke-opacity: 0.09;
+}
+
+.mc.mc--morning .ln--calm {
+  stroke-opacity: 0.12;
+}
+
+.mc.mc--heat .ln--calm {
+  stroke-opacity: 0.26;
+}
+
+.mc .ln--warm {
+  stroke-opacity: 0.34;
+}
+
+.mc.mc--heat .ln--warm {
+  stroke-opacity: 0.6;
+}
+
+.mc .ln--hot {
+  stroke-width: 1;
+  stroke-opacity: 0.9;
+}
+
+.mc .ln--over {
+  stroke-width: 2;
+  filter: none;
+  animation: none;
+}
+
+.mc .ln--tripped {
+  stroke: var(--overload);
+  stroke-opacity: 0.5;
+  stroke-width: 1.2;
+  stroke-dasharray: 4 3;
+  animation: look-trip 0.7s ease-out;
+}
+
+/* a line trips: a short white flash, then it is dead and dashed */
+@keyframes look-trip {
+  from {
+    stroke: #ffffff;
+    stroke-opacity: 1;
+    stroke-width: 3.5;
+    stroke-dasharray: none;
+  }
+}
+
+.mc .map-svg--headroom .ln {
+  stroke-opacity: 0.08;
+}
+
+/* the lights: pale gray points with the faintest halo */
+.mc .light-core {
+  stop-opacity: 0.06;
+}
+
+.mc .sub--dark {
+  stroke: #6b1d2a;
+}
+
+/* the areas that lost power: hatched red over a faint dark fill; the group sets how faint, so the
+   areas union cleanly where they overlap (the pattern itself is opaque: bomb.css .bx-hatch__*) */
+.mc .blackout {
+  opacity: 0.55;
+}
+
+.mc .blackout circle {
+  fill: url(#bx-hatch);
+}
+
+/* the vignette: the edges of the map fall a little further into the night (its own layer: the animated
+   map under it never repaints it); the map's buttons stay above it */
+.mc .map::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(125% 100% at 50% 45%, transparent 55%, rgba(1, 3, 8, 0.55) 100%);
+  will-change: opacity;
+}
+
+.mc .map-controls {
+  z-index: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mc .ln--tripped {
+    animation: none;
+  }
+}
