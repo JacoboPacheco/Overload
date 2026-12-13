@@ -5,11 +5,14 @@
 #   GitHub → repo → Settings → Secrets and variables → Actions → Variables → New:
 #   RENDER_URL = https://<your-service>.onrender.com
 # Delete the variable (or this file) to let the free instance sleep again.
+# Runs on weekdays only, covering 8 AM to 8 PM Eastern in both winter and summer time
+# (cron is UTC), so it stays well under Render's 750 free hours a month.
 name: Keep backend warm
 
 on:
   schedule:
-    - cron: "*/5 * * * *"
+    - cron: "*/5 12-23 * * 1-5"
+    - cron: "*/5 0 * * 2-6"
   workflow_dispatch:
 
 jobs:
